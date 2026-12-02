@@ -6208,40 +6208,67 @@ impl Render for Workbench {
                 "full-in",
             );
             if vis.sidebar {
-                h_flex()
-                    .flex_1()
-                    .min_w_0()
-                    .h_full()
-                    .child(side_column(self, window, cx))
-                    .when(self.sidebar_open, |h| {
-                        h.child(handle("sidebar-resize", 1, self, cx))
-                    })
-                    .child(agent)
-                    .into_any_element()
+                if self.settings.sidebar_right {
+                    h_flex()
+                        .flex_1()
+                        .min_w_0()
+                        .h_full()
+                        .child(agent)
+                        .when(self.sidebar_open, |h| {
+                            h.child(handle("sidebar-resize", 1, self, cx))
+                        })
+                        .child(side_column(self, window, cx))
+                        .into_any_element()
+                } else {
+                    h_flex()
+                        .flex_1()
+                        .min_w_0()
+                        .h_full()
+                        .child(side_column(self, window, cx))
+                        .when(self.sidebar_open, |h| {
+                            h.child(handle("sidebar-resize", 1, self, cx))
+                        })
+                        .child(agent)
+                        .into_any_element()
+                }
             } else {
                 agent
             }
         } else {
             let ep = editor_and_panel.unwrap_or_else(|| div().into_any_element());
             if vis.sidebar {
-                h_flex()
-                    .flex_1()
-                    .min_w_0()
-                    .h_full()
-                    .child(side_column(self, window, cx))
-                    .when(self.sidebar_open, |h| {
-                        h.child(handle("sidebar-resize", 1, self, cx))
-                    })
-                    .child(fade(
-                        div()
-                            .flex_1()
-                            .min_w_0()
-                            .h_full()
-                            .overflow_hidden()
-                            .child(ep),
-                        "editor-in",
-                    ))
-                    .into_any_element()
+                let editor_box = fade(
+                    div()
+                        .flex_1()
+                        .min_w_0()
+                        .h_full()
+                        .overflow_hidden()
+                        .child(ep),
+                    "editor-in",
+                );
+                if self.settings.sidebar_right {
+                    h_flex()
+                        .flex_1()
+                        .min_w_0()
+                        .h_full()
+                        .child(editor_box)
+                        .when(self.sidebar_open, |h| {
+                            h.child(handle("sidebar-resize", 1, self, cx))
+                        })
+                        .child(side_column(self, window, cx))
+                        .into_any_element()
+                } else {
+                    h_flex()
+                        .flex_1()
+                        .min_w_0()
+                        .h_full()
+                        .child(side_column(self, window, cx))
+                        .when(self.sidebar_open, |h| {
+                            h.child(handle("sidebar-resize", 1, self, cx))
+                        })
+                        .child(editor_box)
+                        .into_any_element()
+                }
             } else {
                 fade(
                     div()
@@ -6289,33 +6316,55 @@ impl Render for Workbench {
             } else {
                 dock.into_any_element()
             };
-            h_flex()
-                .flex_1()
-                .min_w_0()
-                .h_full()
-                .child(
-                    div()
-                        .flex_1()
-                        .min_w_0()
-                        .h_full()
-                        .overflow_hidden()
-                        .child(center),
-                )
-                .when(right_on, |h| h.child(handle("agent-resize", 2, self, cx)))
-                .child(dock)
-                .into_any_element()
+            if self.settings.sidebar_right {
+                h_flex()
+                    .flex_1()
+                    .min_w_0()
+                    .h_full()
+                    .child(dock)
+                    .when(right_on, |h| h.child(handle("agent-resize", 2, self, cx)))
+                    .child(
+                        div()
+                            .flex_1()
+                            .min_w_0()
+                            .h_full()
+                            .overflow_hidden()
+                            .child(center),
+                    )
+            } else {
+                h_flex()
+                    .flex_1()
+                    .min_w_0()
+                    .h_full()
+                    .child(
+                        div()
+                            .flex_1()
+                            .min_w_0()
+                            .h_full()
+                            .overflow_hidden()
+                            .child(center),
+                    )
+                    .when(right_on, |h| h.child(handle("agent-resize", 2, self, cx)))
+                    .child(dock)
+            }
+            .into_any_element()
         };
         let main = div()
             .relative()
             .flex_1()
             .min_h_0()
             .size_full()
-            .child(
+            .child(if self.settings.sidebar_right {
+                h_flex()
+                    .size_full()
+                    .child(center)
+                    .child(self.render_activity_bar(cx))
+            } else {
                 h_flex()
                     .size_full()
                     .child(self.render_activity_bar(cx))
-                    .child(center),
-            )
+                    .child(center)
+            })
             .children(self.render_global_ink_overlay(cx));
         let backdrop = self.settings.background().map(|p| {
             img(p.to_path_buf())
