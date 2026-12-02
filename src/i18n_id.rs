@@ -265,6 +265,8 @@ pub const ID: &[(&str, &str)] = &[
         "FluxCode sudah otomatis mendinginkan RAM dan CPU agent saat diam tanpa memutus sambungannya. Nyalakan ini hanya jika kamu juga ingin proses agent dihentikan setelah 10 menit tanpa aktivitas.",
     ),
     ("Agent panel on the right", "Panel agent di kanan"),
+    ("Sidebar on the right", "Sidebar di kanan"),
+    ("Place the primary sidebar on the right side of the window.", "Tempatkan sidebar utama di sisi kanan jendela."),
     (
         "Dock the agent chat beside the editor instead of in the side bar. The arrow button in its header does the same.",
         "Taruh chat agent di samping editor, bukan di sidebar. Tombol panah di header-nya juga bisa.",
