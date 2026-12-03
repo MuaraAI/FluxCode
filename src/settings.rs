@@ -68,6 +68,8 @@ pub struct Settings {
     pub bg_visibility: Visibility,
     pub ui_size: UiSize,
     pub agent_right: bool,
+    #[serde(default = "default_true")]
+    pub show_tab_close_button: bool,
     pub right_views: Vec<String>,
     #[serde(default)]
     pub left_views: Vec<String>,
@@ -140,6 +142,7 @@ impl Default for Settings {
             bg_visibility: Visibility::default(),
             ui_size: UiSize::default(),
             agent_right: true,
+            show_tab_close_button: true,
             right_views: Vec::new(),
             left_views: Vec::new(),
             glass: true,
@@ -2614,6 +2617,7 @@ impl Workbench {
             tr("Twelve scenes drawn live in your theme's colors: change the theme and the scene changes with it. Nothing to download, and they fit any window size.").into()
         };
         let mut out = vec![
+            SettingEntry::inline("Appearance", "Show tab close button", tr("Show the close button on inactive tabs.").into(), "tab close button", settings_toggle("tcb", "Show tab close button", s.show_tab_close_button, cx, |w| w.settings.show_tab_close_button = !w.settings.show_tab_close_button)),
             SettingEntry::inline(
                 "Display & language",
                 "Language",
