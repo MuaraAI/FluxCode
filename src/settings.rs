@@ -48,6 +48,10 @@ fn default_true() -> bool {
     true
 }
 
+fn default_line_height() -> f32 {
+    1.5
+}
+
 fn default_flow_browser() -> String {
     "default".into()
 }
@@ -68,6 +72,8 @@ pub struct Settings {
     pub bg_visibility: Visibility,
     pub ui_size: UiSize,
     pub agent_right: bool,
+    #[serde(default = "default_line_height")]
+    pub editor_line_height: f32,
     pub right_views: Vec<String>,
     #[serde(default)]
     pub left_views: Vec<String>,
@@ -140,6 +146,7 @@ impl Default for Settings {
             bg_visibility: Visibility::default(),
             ui_size: UiSize::default(),
             agent_right: true,
+            editor_line_height: 1.5,
             right_views: Vec::new(),
             left_views: Vec::new(),
             glass: true,
@@ -2683,6 +2690,10 @@ impl Workbench {
             ),
             SettingEntry::inline("Typography & layout", "Font size", tr("Font size of the editor and terminal, in pixels.").into(), "font size zoom px", settings_stepper("fs", format!("{} px", s.font_size), s.font_size > 8., s.font_size < 32., cx, |w, d| {
                 w.settings.font_size = (w.settings.font_size + d as f32).clamp(8., 32.)
+            })),
+            SettingEntry::inline("Typography & layout", "Line height", tr("Line height multiplier of the editor.").into(), "line height spacing editor", settings_stepper("lh", format!("{:.1}", s.editor_line_height), s.editor_line_height > 1.0, s.editor_line_height < 2.5, cx, |w, d| {
+                w.settings.editor_line_height = ((w.settings.editor_line_height + d as f32 * 0.1) * 10.0).round() / 10.0;
+                w.settings.editor_line_height = w.settings.editor_line_height.clamp(1.0, 2.5);
             })),
             SettingEntry::inline("Typography & layout", "Tab size", tr("Spaces per indentation level (applies to newly opened files).").into(), "tab indent spaces", settings_stepper("ts", s.tab_size.to_string(), s.tab_size > 1, s.tab_size < 8, cx, |w, d| {
                 w.settings.tab_size = (w.settings.tab_size as i32 + d).clamp(1, 8) as usize

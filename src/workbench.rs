@@ -5155,7 +5155,8 @@ impl Workbench {
                                 .p_0()
                                 .h_full()
                                 .font_family(mono_font)
-                                .text_size(px(self.settings.font_size)),
+                                .text_size(px(self.settings.font_size))
+                                .line_height(relative(self.settings.editor_line_height)),
                         )
                         .child(self.smooth_scroll_layer(ScrollTarget::Editor(ed.clone()), cx))
                         .into_any_element()
