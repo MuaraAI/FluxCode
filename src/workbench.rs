@@ -4950,7 +4950,9 @@ impl Workbench {
                     .flex_1()
                     .min_w_0()
                     .overflow_hidden()
-                    .child(self.render_breadcrumbs(ix)),
+                    .when(!self.settings.compact_mode, |el| {
+                        el.child(self.render_breadcrumbs(ix))
+                    }),
             )
             .child(tools)
     }
@@ -6313,7 +6315,9 @@ impl Render for Workbench {
             .child(
                 h_flex()
                     .size_full()
-                    .child(self.render_activity_bar(cx))
+                    .when(self.settings.show_activity_bar && !self.settings.compact_mode, |el| {
+                        el.child(self.render_activity_bar(cx))
+                    })
                     .child(center),
             )
             .children(self.render_global_ink_overlay(cx));
@@ -6587,7 +6591,9 @@ impl Render for Workbench {
             )
             .child(self.render_title_bar(window, cx))
             .child(main)
-            .child(self.render_status_bar(window, cx))
+            .when(!self.settings.compact_mode, |el| {
+                el.child(self.render_status_bar(window, cx))
+            })
             .when(self.quick.open, |v| {
                 v.child(self.render_quick_open(window, cx))
             })

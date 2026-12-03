@@ -68,6 +68,10 @@ pub struct Settings {
     pub bg_visibility: Visibility,
     pub ui_size: UiSize,
     pub agent_right: bool,
+    #[serde(default = "default_true")]
+    pub show_activity_bar: bool,
+    #[serde(default)]
+    pub compact_mode: bool,
     pub right_views: Vec<String>,
     #[serde(default)]
     pub left_views: Vec<String>,
@@ -140,6 +144,8 @@ impl Default for Settings {
             bg_visibility: Visibility::default(),
             ui_size: UiSize::default(),
             agent_right: true,
+            show_activity_bar: true,
+            compact_mode: false,
             right_views: Vec::new(),
             left_views: Vec::new(),
             glass: true,
@@ -2614,6 +2620,8 @@ impl Workbench {
             tr("Twelve scenes drawn live in your theme's colors: change the theme and the scene changes with it. Nothing to download, and they fit any window size.").into()
         };
         let mut out = vec![
+            SettingEntry::inline("Appearance", "Show activity bar", tr("Show the side activity bar.").into(), "activity bar side visibility", settings_toggle("ab", "Show activity bar", s.show_activity_bar, cx, |w| w.settings.show_activity_bar = !w.settings.show_activity_bar)),
+            SettingEntry::inline("Appearance", "Compact mode", tr("Hide the activity bar, status bar, and breadcrumbs for more editor space.").into(), "compact mode minimal zen", settings_toggle("cm", "Compact mode", s.compact_mode, cx, |w| w.settings.compact_mode = !w.settings.compact_mode)),
             SettingEntry::inline(
                 "Display & language",
                 "Language",
