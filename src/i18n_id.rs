@@ -2579,6 +2579,8 @@ pub const ID: &[(&str, &str)] = &[
     ("Window", "Jendela"),
     ("Minimize", "Perkecil"),
     ("Go to File (Cmd+P)", "Buka File (Cmd+P)"),
+    ("Show tab close button", "Tampilkan tombol tutup tab"),
+    ("Show the close button on inactive tabs.", "Tampilkan tombol tutup pada tab yang tidak aktif."),
 ];
 
 #[cfg(test)]
