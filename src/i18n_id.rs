@@ -2579,6 +2579,10 @@ pub const ID: &[(&str, &str)] = &[
     ("Window", "Jendela"),
     ("Minimize", "Perkecil"),
     ("Go to File (Cmd+P)", "Buka File (Cmd+P)"),
+    ("Show activity bar", "Tampilkan activity bar"),
+    ("Show the side activity bar.", "Tampilkan activity bar di sisi samping."),
+    ("Compact mode", "Mode ringkas"),
+    ("Hide the activity bar, status bar, and breadcrumbs for more editor space.", "Sembunyikan activity bar, status bar, dan breadcrumbs untuk ruang editor lebih luas."),
 ];
 
 #[cfg(test)]
