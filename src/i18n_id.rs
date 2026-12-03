@@ -2579,6 +2579,8 @@ pub const ID: &[(&str, &str)] = &[
     ("Window", "Jendela"),
     ("Minimize", "Perkecil"),
     ("Go to File (Cmd+P)", "Buka File (Cmd+P)"),
+    ("Line height", "Tinggi baris"),
+    ("Line height multiplier of the editor.", "Pengali tinggi baris pada editor."),
 ];
 
 #[cfg(test)]
