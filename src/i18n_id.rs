@@ -2579,6 +2579,8 @@ pub const ID: &[(&str, &str)] = &[
     ("Window", "Jendela"),
     ("Minimize", "Perkecil"),
     ("Go to File (Cmd+P)", "Buka File (Cmd+P)"),
+    ("Show breadcrumbs", "Tampilkan breadcrumbs"),
+    ("Show the file path breadcrumbs above the editor.", "Tampilkan path file breadcrumbs di atas editor."),
 ];
 
 #[cfg(test)]
