@@ -2579,6 +2579,8 @@ pub const ID: &[(&str, &str)] = &[
     ("Window", "Jendela"),
     ("Minimize", "Perkecil"),
     ("Go to File (Cmd+P)", "Buka File (Cmd+P)"),
+    ("Show status bar", "Tampilkan status bar"),
+    ("Show the bottom status bar.", "Tampilkan status bar di bagian bawah."),
 ];
 
 #[cfg(test)]
