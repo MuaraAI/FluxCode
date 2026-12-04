@@ -284,6 +284,7 @@ impl Settings {
         self.icon_theme = def.icon_theme;
         self.language = def.language;
         self.ui_size = def.ui_size;
+        self.show_tab_close_button = def.show_tab_close_button;
         self.bg_image = def.bg_image;
         self.bg_visibility = def.bg_visibility;
         self.glass = def.glass;
@@ -530,6 +531,7 @@ impl SettingsSection {
                     || s.icon_theme != def.icon_theme
                     || s.language != def.language
                     || s.ui_size != def.ui_size
+                    || s.show_tab_close_button != def.show_tab_close_button
                     || s.bg_image.is_some()
                     || s.bg_visibility != def.bg_visibility
                     || s.glass != def.glass
@@ -2617,7 +2619,7 @@ impl Workbench {
             tr("Twelve scenes drawn live in your theme's colors: change the theme and the scene changes with it. Nothing to download, and they fit any window size.").into()
         };
         let mut out = vec![
-            SettingEntry::inline("Appearance", "Show tab close button", tr("Show the close button on inactive tabs.").into(), "tab close button", settings_toggle("tcb", "Show tab close button", s.show_tab_close_button, cx, |w| w.settings.show_tab_close_button = !w.settings.show_tab_close_button)),
+            SettingEntry::inline("Display & language", "Show tab close button", tr("Show the close button on inactive tabs.").into(), "tab close button", settings_toggle("tcb", "Show tab close button", s.show_tab_close_button, cx, |w| w.settings.show_tab_close_button = !w.settings.show_tab_close_button)),
             SettingEntry::inline(
                 "Display & language",
                 "Language",
