@@ -266,6 +266,8 @@ pub const ID: &[(&str, &str)] = &[
     ),
     ("Agent panel on the right", "Panel agent di kanan"),
     ("Agent panel", "Panel agent"),
+    ("Sidebar on the right", "Sidebar di kanan"),
+    ("Place the primary sidebar on the right side of the window.", "Tempatkan sidebar utama di sisi kanan jendela."),
     (
         "Dock the agent chat beside the editor instead of in the side bar. The arrow button in its header does the same.",
         "Taruh chat agent di samping editor, bukan di sidebar. Tombol panah di header-nya juga bisa.",
@@ -2678,6 +2680,10 @@ pub const ID: &[(&str, &str)] = &[
     ("{name}: API key {mask}", "{name}: API key {mask}"),
     ("No key", "Belum ada key"),
     ("Signing in…", "Sedang masuk…"),
+    ("Show status bar", "Tampilkan status bar"),
+    ("Show the bottom status bar.", "Tampilkan status bar di bagian bawah."),
+    ("Show breadcrumbs", "Tampilkan breadcrumbs"),
+    ("Show the file path breadcrumbs above the editor.", "Tampilkan path file breadcrumbs di atas editor."),
     ("Show tab close button", "Tampilkan tombol tutup tab"),
     ("Show the close button on inactive tabs.", "Tampilkan tombol tutup pada tab yang tidak aktif."),
 ];
