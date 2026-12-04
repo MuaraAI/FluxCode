@@ -284,6 +284,7 @@ impl Settings {
         self.icon_theme = def.icon_theme;
         self.language = def.language;
         self.ui_size = def.ui_size;
+        self.show_status_bar = def.show_status_bar;
         self.bg_image = def.bg_image;
         self.bg_visibility = def.bg_visibility;
         self.glass = def.glass;
@@ -530,6 +531,7 @@ impl SettingsSection {
                     || s.icon_theme != def.icon_theme
                     || s.language != def.language
                     || s.ui_size != def.ui_size
+                    || s.show_status_bar != def.show_status_bar
                     || s.bg_image.is_some()
                     || s.bg_visibility != def.bg_visibility
                     || s.glass != def.glass
@@ -2617,7 +2619,7 @@ impl Workbench {
             tr("Twelve scenes drawn live in your theme's colors: change the theme and the scene changes with it. Nothing to download, and they fit any window size.").into()
         };
         let mut out = vec![
-            SettingEntry::inline("Appearance", "Show status bar", tr("Show the bottom status bar.").into(), "status bar bottom visibility", settings_toggle("sb", "Show status bar", s.show_status_bar, cx, |w| w.settings.show_status_bar = !w.settings.show_status_bar)),
+            SettingEntry::inline("Display & language", "Show status bar", tr("Show the bottom status bar.").into(), "status bar bottom visibility", settings_toggle("sb", "Show status bar", s.show_status_bar, cx, |w| w.settings.show_status_bar = !w.settings.show_status_bar)),
             SettingEntry::inline(
                 "Display & language",
                 "Language",
