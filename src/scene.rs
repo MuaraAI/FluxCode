@@ -7,7 +7,6 @@ use std::time::{Duration, Instant};
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Scene {
     Sky,
-    Ocean,
     River,
     Beach,
     Mountains,
@@ -17,29 +16,26 @@ pub enum Scene {
     Snow,
     Desert,
     Forest,
-    Space,
 }
 
 impl Scene {
-    pub const ALL: [Scene; 12] = [
-        Scene::Sky,
-        Scene::Ocean,
-        Scene::Mountains,
-        Scene::Aurora,
+    pub const DEFAULT: Scene = Scene::Mountains;
+    pub const ALL: [Scene; 10] = [
+        Self::DEFAULT,
         Scene::Forest,
         Scene::River,
         Scene::Beach,
         Scene::Desert,
+        Scene::Sky,
+        Scene::Aurora,
         Scene::Anime,
         Scene::Rain,
         Scene::Snow,
-        Scene::Space,
     ];
 
     pub fn id(self) -> &'static str {
         match self {
             Scene::Sky => "sky",
-            Scene::Ocean => "ocean",
             Scene::River => "river",
             Scene::Beach => "beach",
             Scene::Mountains => "mountains",
@@ -49,14 +45,12 @@ impl Scene {
             Scene::Snow => "snow",
             Scene::Desert => "desert",
             Scene::Forest => "forest",
-            Scene::Space => "space",
         }
     }
 
     pub fn label(self) -> &'static str {
         match self {
             Scene::Sky => "Clouds",
-            Scene::Ocean => "Ocean",
             Scene::River => "Lake",
             Scene::Beach => "Beach",
             Scene::Mountains => "Mountains",
@@ -66,7 +60,6 @@ impl Scene {
             Scene::Snow => "Snow",
             Scene::Desert => "Dunes",
             Scene::Forest => "Forest",
-            Scene::Space => "Galaxy",
         }
     }
 
@@ -200,8 +193,8 @@ mod tests {
             assert_eq!(Scene::from_id(s.id()), Some(s));
         }
         assert_eq!(Scene::from_id("none"), None);
-        for old in ["ocean", "river", "beach", "mountains", "anime"] {
-            assert!(Scene::from_id(old).is_some(), "{old}");
+        for removed in ["ocean", "space"] {
+            assert_eq!(Scene::from_id(removed), None);
         }
     }
 }

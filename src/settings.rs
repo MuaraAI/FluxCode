@@ -1,4 +1,5 @@
 use crate::i18n::tr;
+use crate::scene::Scene;
 use crate::theme::{self, c, GlassExt, UiSize, Visibility, PALETTES};
 use crate::workbench::{ScrollTarget, Workbench};
 use gpui_kit::component::{
@@ -42,7 +43,15 @@ pub(crate) fn save_json<T: Serialize>(name: &str, value: &T) {
 
 pub(crate) const IMAGE_EXTENSIONS: &[&str] = &["png", "jpg", "jpeg", "webp", "gif", "bmp"];
 
-const SETTINGS_REV: u32 = 2;
+const SETTINGS_REV: u32 = 3;
+
+fn deserialize_scene<'de, D: serde::Deserializer<'de>>(de: D) -> Result<String, D::Error> {
+    let id = String::deserialize(de)?;
+    match id.as_str() {
+        "ocean" | "space" => Ok(Scene::DEFAULT.id().into()),
+        _ => Ok(id),
+    }
+}
 
 fn default_true() -> bool {
     true
@@ -77,7 +86,9 @@ pub struct Settings {
     pub saver_compact: bool,
     pub saver_compact_at: u8,
     pub resume_at_reset: bool,
+    #[serde(deserialize_with = "deserialize_scene")]
     pub bg_scene: String,
+    #[serde(deserialize_with = "deserialize_scene")]
     pub bg_scene_before_sky: String,
     pub bg_motion: bool,
     pub agent_follow_edits: bool,
@@ -148,7 +159,7 @@ impl Default for Settings {
             saver_compact: true,
             saver_compact_at: 70,
             resume_at_reset: false,
-            bg_scene: "ocean".into(),
+            bg_scene: Scene::DEFAULT.id().into(),
             bg_scene_before_sky: String::new(),
             bg_motion: false,
             agent_follow_edits: true,
@@ -393,13 +404,13 @@ fn step_theme_sel(cur: usize, len: usize, delta: isize) -> usize {
     (cur as isize + delta).rem_euclid(len as isize) as usize
 }
 
-fn scene_grid_cols(content_w: f32) -> u16 {
-    if content_w >= 640. {
-        4
-    } else if content_w >= 440. {
+fn scene_grid_cols(content_w: f32) -> usize {
+    if content_w >= 490. {
         3
-    } else {
+    } else if content_w >= 290. {
         2
+    } else {
+        1
     }
 }
 
@@ -811,79 +822,119 @@ fn settings_stepper(
         .into_any_element()
 }
 
-fn scene_cards(cols: u16, current: &str, cx: &mut Context<Workbench>) -> AnyElement {
-    div()
-        .grid()
-        .grid_cols(cols)
+fn scene_cards(content_w: f32, current: &str, cx: &mut Context<Workbench>) -> AnyElement {
+    let cols = scene_grid_cols(content_w / theme::scale());
+    let [featured, alternatives @ ..] = Scene::ALL;
+    v_flex()
         .w_full()
         .gap_2p5()
-        .children(crate::scene::Scene::ALL.into_iter().map(|sc| {
-            let on = current == sc.id();
-            v_flex()
-                .id(SharedString::from(format!("sc-{}", sc.id())))
+        .child(scene_card(
+            featured,
+            current,
+            if cols == 1 { 116. } else { 156. },
+            cx,
+        ))
+        .children(alternatives.chunks(cols).map(|row| {
+            h_flex()
+                .gap_2p5()
                 .w_full()
-                .min_w_0()
-                .rounded(px(7.))
-                .overflow_hidden()
-                .cursor_pointer()
-                .border_2()
-                .border_color(if on {
-                    c(theme::ACCENT)
-                } else {
-                    c(theme::BORDER)
-                })
-                .hover(move |st| {
-                    st.border_color(c(if on {
-                        theme::ACCENT
-                    } else {
-                        theme::BORDER_STRONG
-                    }))
-                })
-                .on_click(cx.listener(move |this, _, w, cx| {
-                    this.settings.bg_scene = sc.id().into();
-                    this.apply_appearance(w, cx);
-                }))
-                .child(
-                    div()
-                        .h(theme::u(74.))
-                        .w_full()
-                        .overflow_hidden()
-                        .child(crate::scene::preview(sc, 12.)),
-                )
-                .child(
-                    h_flex()
-                        .px_2p5()
-                        .py_1p5()
-                        .gap_1()
-                        .bg(c(theme::BG_ELEVATED))
-                        .child(
-                            div()
-                                .flex_1()
-                                .min_w_0()
-                                .truncate()
-                                .text_xs()
-                                .font_weight(if on {
-                                    FontWeight::SEMIBOLD
-                                } else {
-                                    FontWeight::NORMAL
-                                })
-                                .text_color(c(if on {
-                                    theme::FG_STRONG
-                                } else {
-                                    theme::FG_MUTED
-                                }))
-                                .child(tr(sc.label())),
-                        )
-                        .when(on, |h| {
-                            h.child(
-                                Icon::new(gpui_kit::assets::IconName::Check)
-                                    .size(theme::u(12.))
-                                    .text_color(c(theme::ACCENT_TEXT)),
-                            )
-                        }),
-                )
+                .children(row.iter().map(|&scene| scene_card(scene, current, 82., cx)))
         }))
         .into_any_element()
+}
+
+fn scene_card(
+    scene: Scene,
+    current: &str,
+    preview_height: f32,
+    cx: &mut Context<Workbench>,
+) -> Stateful<Div> {
+    let label = tr(scene.label());
+    let selected = current == scene.id();
+    let featured = scene == Scene::DEFAULT;
+    let select = move |this: &mut Workbench, w: &mut Window, cx: &mut Context<Workbench>| {
+        this.settings.bg_scene = scene.id().into();
+        this.apply_appearance(w, cx);
+    };
+    v_flex()
+        .id(SharedString::from(format!("sc-{}", scene.id())))
+        .when(featured, |card| card.w_full())
+        .when(!featured, |card| card.flex_1())
+        .min_w_0()
+        .rounded(theme::u(8.))
+        .overflow_hidden()
+        .cursor_pointer()
+        .focusable()
+        .tab_stop(true)
+        .role(Role::Button)
+        .aria_label(label)
+        .aria_toggled(if selected {
+            Toggled::True
+        } else {
+            Toggled::False
+        })
+        .border_2()
+        .border_color(c(if selected {
+            theme::ACCENT
+        } else {
+            theme::BORDER
+        }))
+        .bg(c(theme::BG_ELEVATED))
+        .hover(|st| {
+            st.border_color(c(theme::BORDER_STRONG))
+                .bg(c(theme::BG_HOVER))
+        })
+        .active(|st| st.border_color(c(theme::ACCENT)).bg(c(theme::Tok::Select)))
+        .focus_visible(|st| {
+            st.border_color(c(theme::ACCENT_TEXT))
+                .bg(c(theme::BG_HOVER))
+        })
+        .on_click(cx.listener(move |this, _, w, cx| select(this, w, cx)))
+        .on_key_down(cx.listener(move |this, ev: &KeyDownEvent, w, cx| {
+            if matches!(ev.keystroke.key.as_str(), "enter" | "space") {
+                cx.stop_propagation();
+                select(this, w, cx);
+            }
+        }))
+        .child(
+            div()
+                .h(theme::u(preview_height))
+                .w_full()
+                .overflow_hidden()
+                .child(crate::scene::preview(scene, 12.)),
+        )
+        .child(
+            h_flex()
+                .min_h(theme::u(if featured { 42. } else { 32. }))
+                .px_2p5()
+                .gap_2()
+                .when(featured, |h| h.text_size(theme::u(15.)))
+                .when(!featured, |h| h.text_xs())
+                .text_color(c(theme::FG_STRONG))
+                .child(
+                    div()
+                        .min_w_0()
+                        .truncate()
+                        .font_weight(FontWeight::MEDIUM)
+                        .child(label),
+                )
+                .when(featured, |h| {
+                    h.child(
+                        div()
+                            .text_xs()
+                            .text_color(c(theme::FG_MUTED))
+                            .child(tr("Default")),
+                    )
+                })
+                .child(div().flex_1())
+                .when(selected, |h| {
+                    h.child(
+                        Icon::new(gpui_kit::assets::IconName::Check)
+                            .size(theme::u(14.))
+                            .text_color(c(theme::ACCENT_TEXT)),
+                    )
+                }),
+        )
 }
 
 pub(crate) fn theme_swatch(p: &theme::Palette) -> Div {
@@ -2611,7 +2662,7 @@ impl Workbench {
         let scene_desc: SharedString = if s.background().is_some() {
             tr("Your background image shows instead. Remove it to see the scene.").into()
         } else {
-            tr("Twelve scenes drawn live in your theme's colors: change the theme and the scene changes with it. Nothing to download, and they fit any window size.").into()
+            tr("Choose a scene for your workspace. The previews use your current theme's colors.").into()
         };
         let mut out = vec![
             SettingEntry::inline(
@@ -2643,7 +2694,7 @@ impl Workbench {
                 "Backdrop & scenes",
                 "Animated background",
                 scene_desc,
-                "scene clouds ocean mountains aurora forest lake beach dunes city rain snow galaxy",
+                "scene wallpaper clouds mountains aurora forest lake beach dunes city rain snow",
                 none_btn,
             ),
             SettingEntry::inline(
@@ -2767,7 +2818,7 @@ impl Workbench {
                             div()
                                 .px_4()
                                 .pb_4()
-                                .child(scene_cards(scene_grid_cols(content_w), &s.bg_scene, cx))
+                                .child(scene_cards(content_w, &s.bg_scene, cx))
                                 .into_any_element(),
                         );
                     }
@@ -3617,15 +3668,32 @@ mod tests {
     }
 
     #[test]
-    fn grid_columns_avoid_scene_orphans() {
-        for w in [320., 460., 600., 780., 1024.] {
-            let cols = scene_grid_cols(w);
-            assert_eq!(
-                12 % cols,
-                0,
-                "12 scenes should divide evenly for width {w} (got {cols})"
-            );
+    fn wallpaper_gallery_reflows_at_card_width_thresholds() {
+        assert_eq!(scene_grid_cols(289.), 1);
+        assert_eq!(scene_grid_cols(290.), 2);
+        assert_eq!(scene_grid_cols(489.), 2);
+        assert_eq!(scene_grid_cols(490.), 3);
+    }
+
+    #[test]
+    fn saved_wallpapers_replace_only_retired_scenes() {
+        for (saved, expected) in [
+            ("ocean", "mountains"),
+            ("space", "mountains"),
+            ("none", "none"),
+            ("rain", "rain"),
+            ("", ""),
+        ] {
+            let s: Settings = serde_json::from_value(serde_json::json!({
+                "bg_scene": saved, "bg_scene_before_sky": saved
+            }))
+            .unwrap();
+            assert_eq!(s.bg_scene, expected);
+            assert_eq!(s.bg_scene_before_sky, expected);
         }
+        let s: Settings = serde_json::from_str("{}").unwrap();
+        assert_eq!(s.scene(), Some(crate::scene::Scene::Mountains));
+        assert!(s.bg_scene_before_sky.is_empty());
     }
 
     #[test]

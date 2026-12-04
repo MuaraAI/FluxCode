@@ -465,7 +465,6 @@ pub fn paint(id: &str, b: Bounds<Pixels>, t: f32, cached: bool, window: &mut Win
     let (cx, cy) = (a.x, a.y);
     match id {
         "sky" => clouds(&mut a),
-        "ocean" => ocean(&mut a),
         "river" => lake(&mut a),
         "beach" => beach(&mut a),
         "mountains" => mountains(&mut a),
@@ -475,7 +474,6 @@ pub fn paint(id: &str, b: Bounds<Pixels>, t: f32, cached: bool, window: &mut Win
         "snow" => snow(&mut a),
         "desert" => dunes(&mut a),
         "forest" => forest(&mut a),
-        "space" => galaxy(&mut a),
         _ => {}
     }
     let scrim = if m.dark { col(0x000000, 0.16) } else { col(m.base, 0.18) };
@@ -498,20 +496,6 @@ fn clouds(a: &mut Art) {
     a.bank(0.16, 0.05, 4, mix(m.top, m.mid, 0.5), lit, 0.4, 0.0016, 100);
     a.bank(0.55, 0.11, 5, shade, lit, 0.9, -0.0022, 200);
     a.bank(0.9, 0.16, 4, mix(shade, m.ink, 0.35), lit, 0.95, 0.0012, 300);
-}
-
-fn ocean(a: &mut Art) {
-    let m = a.m;
-    a.sky(&[(0., m.ink), (0.4, m.top), (0.56, mix(m.mid, m.cool, 0.12))]);
-    a.stars(120., 0.5, 20);
-    a.meteor(17.);
-    let (mx, my) = (a.x + a.w * 0.72, a.y + a.h * 0.2);
-    let r = a.h * 0.045;
-    a.disc(mx, my, r, m.light, if m.dark { 0.10 } else { 0.25 });
-    a.bank(0.32, 0.045, 3, mix(m.mid, m.top, 0.4), m.light, 0.3, 0.001, 400);
-    let sea_top = mix(m.top, m.cool, 0.15);
-    a.water(0.56, sea_top, m.ink, m.light, 0.72, 0.45);
-    a.mist(0.5, 0.58, m.mid, 0.4);
 }
 
 fn lake(a: &mut Art) {
@@ -660,29 +644,6 @@ fn forest(a: &mut Art) {
     a.mist(0.6, 0.8, m.mid, 0.35);
     a.ridge(Ridge::Pines, 1.0, 0.3, 64, m.near);
     a.sparks(36., 0.55, 0.95, mix(m.green, m.glow, 0.5), 65);
-}
-
-fn galaxy(a: &mut Art) {
-    let m = a.m;
-    a.sky(&[(0., m.ink), (0.5, mix(m.ink, m.top, 0.6)), (1., m.ink)]);
-    let neb = [m.accent, m.cool, mix(m.accent, m.cool, 0.5), m.green, m.glow, m.cool].map(|c| vivid(c, 2.));
-    let strength = 0.38;
-    for (i, c) in neb.iter().enumerate() {
-        let i = i as u32;
-        let x = a.x + a.w * (0.15 + 0.7 * hash(i, 71) + 0.03 * sway(a.t, 60. + 30. * hash(i, 72), i as f32));
-        let y = a.y + a.h * (0.15 + 0.6 * hash(i, 73) + 0.02 * sway(a.t, 50. + 20. * hash(i, 74), i as f32 * 2.));
-        let (bw, bh) = (a.w * (0.25 + 0.3 * hash(i, 75)), a.h * (0.12 + 0.2 * hash(i, 76)));
-        a.blob(x, y, bw, bh, col(*c, strength), bh * 0.7);
-    }
-    a.stars(320., 1., 77);
-    a.blob(a.x + a.w * 0.5, a.y + a.h * 0.42, a.w * 1.2, a.h * 0.16, col(vivid(mix(m.cool, m.light, 0.3), 1.3), 0.12), a.h * 0.1);
-    a.meteor(9.);
-    let (px_, py_, r) = (a.x + a.w * 0.8, a.y + a.h * 0.72, a.h * 0.11);
-    a.glow(px_, py_, r * 2.2, r * 2.2, vivid(m.cool, 1.5), 0.12);
-    a.round(px_ - r, py_ - r, r * 2., r * 2., r, col(vivid(mix(m.mid, m.cool, 0.45), 1.5), 1.));
-    a.blob(px_ - r * 0.35, py_ - r * 0.35, r * 1.2, r * 1.2, col(m.light, 0.2), r * 0.45);
-    a.blob(px_ + r * 0.45, py_ + r * 0.45, r * 1.6, r * 1.6, col(m.ink, 0.55), r * 0.4);
-    a.blob(px_, py_ + r * 0.1, r * 3.2, r * 0.18, col(mix(m.light, m.cool, 0.4), 0.3), r * 0.05);
 }
 
 #[cfg(test)]

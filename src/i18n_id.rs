@@ -1458,7 +1458,7 @@ pub const ID: &[(&str, &str)] = &[
     ("It runs fine here: {used}. It is the heaviest thing FluxCode does while you type.", "Lancar di PC ini: {used}. Ini hal paling berat yang dikerjakan FluxCode saat kamu mengetik."),
     ("Heavy for this PC: {used}. Leave it off unless you want the motion.", "Berat untuk PC ini: {used}. Sebaiknya dimatikan kecuali kamu memang mau gerakannya."),
     ("You are on battery: it drains a little faster while the scene moves.", "Kamu sedang pakai baterai: baterai lebih cepat habis selama scene bergerak."),
-    ("Twelve scenes drawn live in your theme's colors: change the theme and the scene changes with it. Nothing to download, and they fit any window size.", "Dua belas scene yang digambar langsung dengan warna tema kamu: ganti tema, scene-nya ikut berubah. Tidak perlu diunduh, dan pas di ukuran jendela apa pun."),
+    ("Choose a scene for your workspace. The previews use your current theme's colors.", "Pilih scene untuk workspace kamu. Pratinjau mengikuti warna tema aktif."),
     ("Lake", "Danau"),
     ("City", "Kota"),
     ("Aurora", "Aurora"),
