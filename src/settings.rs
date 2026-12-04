@@ -146,7 +146,7 @@ impl Default for Settings {
             bg_visibility: Visibility::default(),
             ui_size: UiSize::default(),
             agent_right: true,
-            editor_line_height: 1.5,
+            editor_line_height: default_line_height(),
             right_views: Vec::new(),
             left_views: Vec::new(),
             glass: true,
@@ -299,6 +299,7 @@ impl Settings {
     pub fn reset_editor(&mut self) {
         let def = Self::default();
         self.font_size = def.font_size;
+        self.editor_line_height = def.editor_line_height;
         self.font_family = def.font_family;
         self.tab_size = def.tab_size;
         self.word_wrap = def.word_wrap;
@@ -542,6 +543,7 @@ impl SettingsSection {
             }
             SettingsSection::Editor => {
                 s.font_size != def.font_size
+                    || s.editor_line_height != def.editor_line_height
                     || s.tab_size != def.tab_size
                     || s.word_wrap != def.word_wrap
                     || s.show_whitespace != def.show_whitespace

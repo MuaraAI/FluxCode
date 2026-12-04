@@ -8,7 +8,7 @@ use futures::StreamExt;
 use gpui_kit::component::{
     button::{Button, ButtonVariants},
     h_flex,
-    input::{Editor, EditorState, InputEvent, InputState, Position, TabSize},
+    input::{Editor, EditorState, InputEvent, InputState, Position, RopeExt, TabSize},
     menu::{ContextMenuExt, PopupMenuItem},
     resizable::{h_resizable, resizable_panel, v_resizable},
     v_flex, Icon, IconName, Sizable, TitleBar,
@@ -19,6 +19,9 @@ use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::sync::Arc;
 use std::time::Duration;
+
+mod disk;
+pub(crate) use disk::{DiskFile, DiskVersion};
 
 const LARGE_FILE_BYTES: usize = 2 * 1024 * 1024;
 const READ_OFF_THREAD_BYTES: u64 = 64 * 1024;
@@ -126,6 +129,7 @@ actions!(
         AgentMenuDown,
         AgentMenuPick,
         AgentMenuClose,
+        AgentMenuEffortFocus,
         AgentInsertCode,
         RemoveFolder,
         AgentShowOptions,
@@ -249,6 +253,10 @@ pub fn bind_keys(cx: &mut App) {
         KeyBinding::new("down", AgentMenuDown, Some("AgentMenu > Input")),
         KeyBinding::new("enter", AgentMenuPick, Some("AgentMenu > Input")),
         KeyBinding::new("escape", AgentMenuClose, Some("AgentMenu > Input")),
+        KeyBinding::new("tab", AgentMenuEffortFocus, Some("AgentMenu")),
+        KeyBinding::new("shift-tab", AgentMenuEffortFocus, Some("AgentMenu")),
+        KeyBinding::new("tab", AgentMenuEffortFocus, Some("AgentMenu > Input")),
+        KeyBinding::new("shift-tab", AgentMenuEffortFocus, Some("AgentMenu > Input")),
         KeyBinding::new(mod_key!("j"), TogglePanel, None),
         KeyBinding::new("ctrl-`", ToggleTerminal, None),
         KeyBinding::new("ctrl-shift-`", NewTerminal, None),
@@ -606,6 +614,7 @@ pub(crate) struct Line {
     pub meta: SharedString,
     pub link: Option<(SharedString, u32, u32)>,
     pub run: Option<SharedString>,
+    pub spans: Option<Vec<crate::term::AnsiSpan>>,
 }
 
 impl Line {
@@ -618,6 +627,7 @@ impl Line {
             meta: SharedString::default(),
             link: None,
             run: None,
+            spans: None,
         }
     }
 }
@@ -653,6 +663,7 @@ pub(crate) struct Doc {
     pub diag_ranges: Option<gpui_kit::component::input::RangeDecorationCollection>,
     pub diag_ruler: Option<gpui_kit::component::input::OverviewRulerDecorationCollection>,
     pub runnable_runtime: Option<&'static str>,
+    pub disk: Option<DiskFile>,
 }
 
 impl Doc {
@@ -699,6 +710,7 @@ impl Doc {
             diag_ranges: None,
             diag_ruler: None,
             runnable_runtime: None,
+            disk: None,
         }
     }
 
@@ -813,9 +825,14 @@ pub struct Workbench {
     pub(crate) search_closed: std::collections::HashSet<usize>,
     pub(crate) procs: Procs,
     pub(crate) panel_open: bool,
+    pub(crate) panel_maximized: bool,
     pub(crate) panel_tab: PanelTab,
     pub(crate) terms: Vec<crate::panel::TermTab>,
     pub(crate) term_ix: usize,
+    pub(crate) term_default_profile: crate::proc::ShellProfile,
+    pub(crate) term_tabs_scroll: ScrollHandle,
+    pub(crate) term_tabs_width: Rc<std::cell::Cell<f32>>,
+    pub(crate) term_rename: Option<(usize, Entity<InputState>, Subscription)>,
     pub(crate) wsl: Option<crate::remote::WslTarget>,
     pub(crate) term_input: Entity<InputState>,
     pub(crate) out_lines: Vec<Line>,
@@ -923,7 +940,23 @@ impl Workbench {
                 .placeholder(tr("Personal access token"))
         });
         crate::boot::mark("  inputs");
+        let ink = Rc::new(RefCell::new(crate::fluxdoc::view::InkState::new()));
+        let ink_keys = ink.clone();
+        let ink_window = window.window_handle();
+        let ink_view = cx.entity_id();
         let mut subs = vec![
+            cx.intercept_keystrokes(move |ev, window, cx| {
+                if window.window_handle() != ink_window {
+                    return;
+                }
+                let mut ink = ink_keys.borrow_mut();
+                if ink.draw {
+                    cx.stop_propagation();
+                    if ink.handle_shortcut(&ev.keystroke) {
+                        cx.notify(ink_view);
+                    }
+                }
+            }),
             cx.subscribe_in(
                 &name_input,
                 window,
@@ -984,7 +1017,7 @@ impl Workbench {
         ];
 
         let (procs, rx) = Procs::new();
-        cx.spawn(async move |this, cx| {
+        cx.spawn_in(window, async move |this, cx| {
             let mut rx = rx;
             while let Some(first) = rx.next().await {
                 let mut batch: Vec<ProcEvent> = Vec::with_capacity(8);
@@ -1011,9 +1044,13 @@ impl Workbench {
                     }
                 }
                 if this
-                    .update(cx, |this, cx| {
+                    .update_in(cx, |this, window, cx| {
+                        let exited = batch.iter().any(|ev| matches!(ev, ProcEvent::Exit { .. }));
                         for ev in batch {
                             this.on_proc_event(ev, cx);
+                        }
+                        if exited && window.is_window_active() {
+                            this.check_open_files(true, window, cx);
                         }
                     })
                     .is_err()
@@ -1066,6 +1103,17 @@ impl Workbench {
         let ext = crate::ext::Ext::new(window, cx);
         let (ext_tx, mut ext_rx) = futures::channel::mpsc::unbounded();
         let ext_host = crate::ext::host::ExtHostState::new(ext_tx);
+        let native_webviews = crate::ext::native_webview::NativeWebviewManager::new();
+        let (wv_tx, mut wv_rx) = futures::channel::mpsc::unbounded();
+        native_webviews.set_on_state_change(wv_tx);
+        cx.spawn_in(window, async move |this, cx| {
+            while let Some(()) = wv_rx.next().await {
+                if this.update(cx, |_, cx| cx.notify()).is_err() {
+                    break;
+                }
+            }
+        })
+        .detach();
         cx.spawn_in(window, async move |this, cx| {
             while let Some(ev) = ext_rx.next().await {
                 if this
@@ -1095,9 +1143,11 @@ impl Workbench {
                 this.scm_refresh(cx);
             }
             if active {
+                this.check_open_files(true, window, cx);
                 crate::wintitle::capture_main_hwnd();
                 this.scm_on_return(cx);
                 this.ext_host.host.wake();
+                this.agent_wake_if_cooled();
                 this.native_webviews.maintenance_tick(true);
                 cx.notify();
             } else {
@@ -1110,7 +1160,10 @@ impl Workbench {
                 .timer(Duration::from_secs(10))
                 .await;
             if this
-                .update_in(cx, |this, window, _| {
+                .update_in(cx, |this, window, cx| {
+                    if window.is_window_active() {
+                        this.check_open_files(false, window, cx);
+                    }
                     this.native_webviews
                         .maintenance_tick(window.is_window_active());
                 })
@@ -1180,9 +1233,17 @@ impl Workbench {
             search_closed: Default::default(),
             procs,
             panel_open: false,
+            panel_maximized: false,
             panel_tab: PanelTab::Terminal,
-            terms: vec![crate::panel::TermTab::new(term_cwd)],
+            terms: vec![crate::panel::TermTab::new(
+                term_cwd,
+                crate::proc::ShellProfile::default_for(false),
+            )],
             term_ix: 0,
+            term_default_profile: crate::proc::ShellProfile::default_for(false),
+            term_tabs_scroll: ScrollHandle::new(),
+            term_tabs_width: Rc::new(std::cell::Cell::new(240.)),
+            term_rename: None,
             wsl: None,
             term_input,
             out_lines: Vec::new(),
@@ -1223,12 +1284,12 @@ impl Workbench {
             ext,
             ext_containers: Vec::new(),
             ext_host,
-            native_webviews: crate::ext::native_webview::NativeWebviewManager::new(),
+            native_webviews,
             wv_frame_seq: 0,
             ext_drawer_open: Default::default(),
             ext_submenu_open: None,
             mcbe,
-            ink: Rc::new(RefCell::new(crate::fluxdoc::view::InkState::new())),
+            ink,
             ink_bounds: Rc::new(std::cell::Cell::new(None)),
             theme_menu: false,
             settings_theme_open: false,
@@ -1429,6 +1490,12 @@ impl Workbench {
             .is_some_and(|id| self.procs.is_running(id))
         {
             self.terms[self.term_ix].cwd = root.clone();
+            if self.terms[self.term_ix].lines.is_empty() && self.terms[self.term_ix].title.is_none()
+            {
+                let prof = crate::proc::ShellProfile::default_for(self.wsl.is_some());
+                self.terms[self.term_ix].profile = prof;
+                self.term_default_profile = prof;
+            }
         }
         self.explorer.gen = self.explorer.gen.wrapping_add(1);
         self.tree_nodes.clear();
@@ -1440,6 +1507,7 @@ impl Workbench {
         self.selected = None;
         self.explorer.scroll.scroll_to_item(0, ScrollStrategy::Top);
         self.explorer.bump_workspace_anim(Vec::new());
+        self.reveal_view(SideView::Explorer, cx);
         self.refresh_tree(cx);
         self.save_session(cx);
         self.detect_python(cx);
@@ -1576,15 +1644,7 @@ impl Workbench {
             cx.spawn_in(window, async move |this, cx| {
                 let p = path.clone();
                 let res = cx
-                    .background_spawn(async move {
-                        let bytes = match &wsl {
-                            Some(t) => remote_read(t, &p, core::MAX_FILE_BYTES)
-                                .map(Ok)
-                                .unwrap_or_else(|| read_head(&p)),
-                            None => read_head(&p),
-                        }?;
-                        Ok(prepare_file(&p, bytes))
-                    })
+                    .background_spawn(async move { disk::read_prepared(wsl.as_ref(), &p) })
                     .await;
                 this.update_in(cx, |this, window, cx| {
                     this.finish_open_prepared(path, res, window, cx)
@@ -1594,7 +1654,7 @@ impl Workbench {
             .detach();
             return;
         }
-        let res = read_head(&path).map(|bytes| prepare_file(&path, bytes));
+        let res = disk::read_prepared(None, &path);
         self.finish_open_prepared(path, res, window, cx);
     }
 
@@ -1607,13 +1667,7 @@ impl Workbench {
         if self.open_file_early(path.clone(), window, cx) {
             return;
         }
-        let res = match &self.wsl {
-            Some(t) => remote_read(t, &path, core::MAX_FILE_BYTES)
-                .map(Ok)
-                .unwrap_or_else(|| read_head(&path)),
-            None => read_head(&path),
-        }
-        .map(|bytes| prepare_file(&path, bytes));
+        let res = disk::read_prepared(self.wsl.as_ref(), &path);
         self.finish_open_prepared(path, res, window, cx);
     }
 
@@ -1739,7 +1793,7 @@ impl Workbench {
                                 if let Some(ix) = this.docs.iter().position(|d| {
                                     d.editor.as_ref() == Some(&editor) && d.gen == gen && d.dirty
                                 }) {
-                                    this.save_doc(ix, cx);
+                                    this.save_doc(ix, true, cx);
                                     cx.notify();
                                 }
                             });
@@ -1771,7 +1825,7 @@ impl Workbench {
             }
         });
         if let Some(full) = rest {
-            let at = path.to_path_buf();
+            let editor_id = editor.entity_id();
             let task = cx.background_spawn(async move { crate::fluxdoc::view::prepare(full) });
             cx.spawn(async move |this, cx| {
                 let p = task.await;
@@ -1779,7 +1833,7 @@ impl Workbench {
                     if let Some(v) = this
                         .docs
                         .iter_mut()
-                        .find(|d| d.path == at)
+                        .find(|d| d.editor.as_ref().is_some_and(|ed| ed.entity_id() == editor_id))
                         .and_then(|d| d.flux.as_mut())
                         .filter(|v| v.pending)
                     {
@@ -1876,6 +1930,7 @@ impl Workbench {
             diag_ranges: Some(built.diag_ranges),
             diag_ruler: Some(built.diag_ruler),
             runnable_runtime: None,
+            disk: Some(DiskFile::new(prep.version)),
         });
         let ix = self.docs.len() - 1;
         let doc_text = self.docs[ix].text(cx);
@@ -1919,15 +1974,7 @@ impl Workbench {
             cx.spawn_in(window, async move |this, cx| {
                 let p = path.clone();
                 let res = cx
-                    .background_spawn(async move {
-                        let bytes = match &wsl {
-                            Some(t) => remote_read(t, &p, core::MAX_FILE_BYTES)
-                                .map(Ok)
-                                .unwrap_or_else(|| read_head(&p)),
-                            None => read_head(&p),
-                        }?;
-                        Ok(prepare_file(&p, bytes))
-                    })
+                    .background_spawn(async move { disk::read_prepared(wsl.as_ref(), &p) })
                     .await;
                 this.update_in(cx, |this, window, cx| {
                     this.install_hydrated(path, res, window, cx)
@@ -1937,13 +1984,7 @@ impl Workbench {
             .detach();
             return;
         }
-        let res = match &self.wsl {
-            Some(t) => remote_read(t, &path, core::MAX_FILE_BYTES)
-                .map(Ok)
-                .unwrap_or_else(|| read_head(&path)),
-            None => read_head(&path),
-        }
-        .map(|bytes| prepare_file(&path, bytes));
+        let res = disk::read_prepared(self.wsl.as_ref(), &path);
         self.install_hydrated(path, res, window, cx);
     }
 
@@ -1958,29 +1999,57 @@ impl Workbench {
             return;
         };
         self.docs[ix].loading = false;
-        let mut prep = match prep {
+        let prep = match prep {
             Ok(p) => p,
             Err(e) => return self.report_open_error(&path, e, cx),
         };
         if self.docs[ix].editor.is_some() {
             return;
         }
-        let is_markdown = prep.drawable == Some(true);
-        let built = self.build_doc_editor(&path, &mut prep, window, cx);
-        let (saved_cursor, saved_scroll) = (self.docs[ix].saved_cursor, self.docs[ix].saved_scroll);
-        if saved_cursor != Position::default() || saved_scroll != Point::default() {
-            built.editor.update(cx, |e, cx| {
-                if saved_cursor != Position::default() {
-                    e.set_cursor_position(saved_cursor, window, cx);
-                }
-                if saved_scroll != Point::default() {
-                    e.set_scroll_offset(saved_scroll, cx);
-                }
-            });
+        self.install_doc_editor(ix, prep, window, cx);
+    }
+
+    fn install_doc_editor(
+        &mut self,
+        ix: usize,
+        mut prep: PreparedFile,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let doc = &self.docs[ix];
+        let focus_editor = self.active == Some(ix) && doc.editor.as_ref().is_none_or(|ed| {
+            ed.focus_handle(cx).is_focused(window) || doc.diff.as_ref().and_then(|d| d.state.as_ref())
+                .is_some_and(|state| state.focus_handle(cx).is_focused(window))
+        });
+        let (start, end, reversed, scroll) = if let Some(ed) = &doc.editor {
+            let state = ed.read(cx);
+            let range = state.selected_range();
+            (state.text().offset_to_position(range.start), state.text().offset_to_position(range.end),
+             state.is_selection_reversed(), state.scroll_offset())
+        } else {
+            (doc.saved_cursor, doc.saved_cursor, false, doc.saved_scroll)
+        };
+        let flux_source = if doc.flux.is_some() {
+            doc.flux_source
+        } else {
+            prep.drawable == Some(true)
+        };
+        let mut built = self.build_doc_editor(&doc.path, &mut prep, window, cx);
+        if let (Some(old), Some(new)) = (&doc.diff, &mut built.diff) {
+            new.source = old.source;
         }
+        built.editor.update(cx, |ed, cx| {
+            let range = ed.text().position_to_offset(&start)..ed.text().position_to_offset(&end);
+            ed.set_selected_range_with_direction(range, reversed, cx);
+            ed.set_scroll_offset(scroll, cx);
+            if let Some(wrap) = doc.wrap_override {
+                ed.set_soft_wrap(wrap, window, cx);
+            }
+        });
         let editor = built.editor.clone();
         let d = &mut self.docs[ix];
         d.lang = prep.lang;
+        d.disk = Some(DiskFile::new(prep.version));
         d.label = prep.label;
         d.read_only = prep.read_only;
         d.nbt_format = prep.nbt_format;
@@ -1989,7 +2058,7 @@ impl Workbench {
         d.editor = Some(built.editor);
         d._sub = Some(built.sub);
         d.flux = built.flux;
-        d.flux_source = is_markdown;
+        d.flux_source = flux_source;
         d.flux_lazy = prep.flux_lazy;
         d.diff = built.diff;
         d.long_lines = prep.long_lines;
@@ -1999,7 +2068,7 @@ impl Workbench {
         let doc_text = d.text(cx);
         self.refresh_doc_runnability_with(ix, &doc_text);
         self.apply_problems_to(ix, cx);
-        if self.active == Some(ix) {
+        if focus_editor {
             let d = &self.docs[ix];
             let handle = if let Some(st) = d
                 .diff
@@ -2119,6 +2188,7 @@ impl Workbench {
             diag_ranges: None,
             diag_ruler: None,
             runnable_runtime: None,
+            disk: None,
         });
         self.activate(self.docs.len() - 1, window, cx);
         self.save_session(cx);
@@ -2439,6 +2509,7 @@ impl Workbench {
         self.last_switch = Some(now);
         if self.active != Some(ix) {
             self.tab_switch_seq = self.tab_switch_seq.wrapping_add(1);
+            self.check_external_file(ix, false, window, cx);
         }
         self.active = Some(ix);
         if self.docs[ix].editor.is_none() && self.docs[ix].image.is_none() {
@@ -2630,7 +2701,7 @@ impl Workbench {
         self.save_session(cx);
     }
 
-    pub(crate) fn save_doc(&mut self, ix: usize, cx: &mut Context<Self>) -> bool {
+    fn save_doc(&mut self, ix: usize, auto: bool, cx: &mut Context<Self>) -> bool {
         if self.docs[ix].image.is_some() || self.docs[ix].read_only || self.docs[ix].flux_lazy {
             return true;
         }
@@ -2648,6 +2719,8 @@ impl Workbench {
                 doc.nbt_format,
             )
         };
+        let expected = self.docs[ix].disk.as_ref().filter(|_| auto).map(DiskFile::version);
+        let editor_id = ed.entity_id();
         let off_thread = self.wsl.is_some()
             || crate::remote::WslTarget::from_path(&path).is_some()
             || text.len() as u64 > SAVE_OFF_THREAD_BYTES;
@@ -2660,34 +2733,36 @@ impl Workbench {
                 let p = path.clone();
                 let r = cx
                     .background_spawn(async move {
-                        write_doc_to_disk(wsl.as_ref(), &p, &text, crlf, nbt_format)
+                        disk::write_doc(wsl.as_ref(), &p, &text, crlf, nbt_format, expected)
                     })
                     .await;
                 _ = this.update(cx, |this, cx| {
-                    this.finish_save(&path, gen, name, r, cx);
+                    this.finish_save(&path, editor_id, gen, name, r, cx);
                 });
             })
             .detach();
             return true;
         }
-        let r = write_doc_to_disk(None, &path, &text, crlf, nbt_format);
-        self.finish_save(&path, gen, name, r, cx)
+        let r = disk::write_doc(None, &path, &text, crlf, nbt_format, expected);
+        self.finish_save(&path, editor_id, gen, name, r, cx)
     }
 
     fn finish_save(
         &mut self,
         path: &Path,
+        editor_id: EntityId,
         gen: u64,
         name: SharedString,
-        r: Result<(), String>,
+        r: Result<DiskVersion, String>,
         cx: &mut Context<Self>,
     ) -> bool {
         match r {
-            Ok(()) => {
-                if let Some(d) = self.docs.iter_mut().find(|d| d.path.as_path() == path) {
+            Ok(version) => {
+                if let Some(d) = self.docs.iter_mut().find(|d| d.path.as_path() == path && d.editor.as_ref().is_some_and(|ed| ed.entity_id() == editor_id)) {
                     if d.gen == gen {
                         d.dirty = false;
                     }
+                    d.disk = Some(DiskFile::new(version));
                 }
                 self.status = crate::trf!("Saved {0}"; 0 => name).into();
                 if let Some(s) = &self.preview_server {
@@ -2859,7 +2934,7 @@ impl Workbench {
 
     fn on_save(&mut self, _: &Save, _: &mut Window, cx: &mut Context<Self>) {
         if let Some(ix) = self.active {
-            self.save_doc(ix, cx);
+            self.save_doc(ix, false, cx);
             cx.notify();
         }
     }
@@ -2867,7 +2942,7 @@ impl Workbench {
     fn on_save_all(&mut self, _: &SaveAll, _: &mut Window, cx: &mut Context<Self>) {
         for ix in 0..self.docs.len() {
             if self.docs[ix].dirty {
-                self.save_doc(ix, cx);
+                self.save_doc(ix, false, cx);
             }
         }
         cx.notify();
@@ -3094,6 +3169,8 @@ impl Workbench {
             self.panel_closing = None;
         } else if self.panel_open {
             self.panel_open = false;
+            self.panel_maximized = false;
+            self.term_rename = None;
             if cx.reduce_motion() {
                 self.panel_closing = None;
             } else {
@@ -3272,8 +3349,9 @@ impl Workbench {
         match ev {
             ProcEvent::Output { id, text, err } => {
                 if let Some(ix) = self.terms.iter().position(|t| t.proc == Some(id)) {
-                    push_text(&mut self.terms[ix].lines, &text, err);
-                    self.terms[ix].scroll.scroll_to_bottom();
+                    let tab = &mut self.terms[ix];
+                    push_text_ansi(&mut tab.lines, &text, err, &mut tab.ansi);
+                    tab.scroll.scroll_to_bottom();
                     notify_now = true;
                 } else if Some(id) == self.out_proc {
                     push_text(&mut self.out_lines, &text, err);
@@ -3301,6 +3379,8 @@ impl Workbench {
                 self.procs.forget(id);
                 if let Some(ix) = self.terms.iter().position(|t| t.proc == Some(id)) {
                     self.terms[ix].proc = None;
+                    self.terms[ix].ansi = crate::term::AnsiState::default();
+                    self.terms[ix].last_exit = code;
                     self.finish_run(Some(ix), code, cx);
                 } else if Some(id) == self.out_proc {
                     self.out_proc = None;
@@ -5156,7 +5236,7 @@ impl Workbench {
                                 .h_full()
                                 .font_family(mono_font)
                                 .text_size(px(self.settings.font_size))
-                                .line_height(relative(self.settings.editor_line_height)),
+                                .line_height(relative(self.settings.editor_line_height.clamp(1.0, 2.5))),
                         )
                         .child(self.smooth_scroll_layer(ScrollTarget::Editor(ed.clone()), cx))
                         .into_any_element()
@@ -5831,23 +5911,81 @@ pub(crate) fn close_line(lines: &mut [Line]) {
 }
 
 pub(crate) fn push_text(lines: &mut Vec<Line>, text: &str, err: bool) {
-    let clean = crate::proc::strip_ansi(text);
+    let mut plain = crate::term::AnsiState::default();
+    push_text_inner(lines, text, err, &mut plain, false);
+}
+
+pub(crate) fn push_text_ansi(
+    lines: &mut Vec<Line>,
+    text: &str,
+    err: bool,
+    ansi: &mut crate::term::AnsiState,
+) {
+    push_text_inner(lines, text, err, ansi, true);
+}
+
+fn push_text_inner(
+    lines: &mut Vec<Line>,
+    text: &str,
+    err: bool,
+    ansi: &mut crate::term::AnsiState,
+    keep_spans: bool,
+) {
+    let (clean, raw_spans) = if keep_spans {
+        crate::term::parse_ansi_chunk(text, ansi)
+    } else {
+        (crate::proc::strip_ansi(text), Vec::new())
+    };
+    let mut offset = 0usize;
     let mut parts = clean.split('\n').peekable();
     while let Some(part) = parts.next() {
+        let part_start = offset;
+        let part_end = part_start + part.len();
+        offset = part_end.saturating_add(1);
         let last_piece = parts.peek().is_none();
-        match lines.last_mut() {
-            Some(l) if l.open && l.err == err => l.text = format!("{}{}", l.text, part).into(),
+        let base_len = match lines.last_mut() {
+            Some(l) if l.open && l.err == err => {
+                let prev_len = l.text.len();
+                l.text = format!("{}{}", l.text, part).into();
+                prev_len
+            }
             _ if part.is_empty() && last_piece => break,
             _ => {
                 let mut l = Line::new(part, LineKind::Normal);
                 l.open = true;
                 l.err = err;
                 lines.push(l);
+                0
             }
-        }
+        };
         let n = lines.len();
         let prev = (n >= 2).then(|| lines[n - 2].kind);
         let l = &mut lines[n - 1];
+        if !raw_spans.is_empty() && part_end > part_start {
+            for sp in &raw_spans {
+                if sp.end <= part_start || sp.start >= part_end {
+                    continue;
+                }
+                let s = sp.start.max(part_start) - part_start + base_len;
+                let e = sp.end.min(part_end) - part_start + base_len;
+                if e <= s {
+                    continue;
+                }
+                let vec = l.spans.get_or_insert_with(Vec::new);
+                if let Some(last) = vec.last_mut() {
+                    if last.end == s && last.color == sp.color && last.bold == sp.bold {
+                        last.end = e;
+                        continue;
+                    }
+                }
+                vec.push(crate::term::AnsiSpan {
+                    start: s,
+                    end: e,
+                    color: sp.color,
+                    bold: sp.bold,
+                });
+            }
+        }
         l.kind = crate::term::classify(&l.text, l.err, prev);
         l.link = match l.kind {
             LineKind::Frame => crate::term::parse_frame(&l.text)
@@ -5973,7 +6111,8 @@ impl Render for Workbench {
                 false
             }
         };
-        let ext_wv_blocked = self.settings_open
+        let ext_wv_blocked = self.ink.borrow().draw
+            || self.settings_open
             || self.quick.open
             || self.theme_menu
             || self.menubar.open_index().is_some()
@@ -6058,15 +6197,19 @@ impl Render for Workbench {
                 } else {
                     self.render_panel(window, cx).into_any_element()
                 };
-                v_resizable("editor-panel-split")
-                    .child(resizable_panel().child(clip(editor_view)))
-                    .child(
-                        resizable_panel()
-                            .size(px(240.))
-                            .size_range(px(80.)..px(900.))
-                            .child(clip(panel_body)),
-                    )
-                    .into_any_element()
+                if self.panel_maximized {
+                    clip(panel_body)
+                } else {
+                    v_resizable("editor-panel-split")
+                        .child(resizable_panel().child(clip(editor_view)))
+                        .child(
+                            resizable_panel()
+                                .size(px(240.))
+                                .size_range(px(80.)..px(900.))
+                                .child(clip(panel_body)),
+                        )
+                        .into_any_element()
+                }
             } else if let Some(seq) = self.panel_closing.filter(|_| motion) {
                 let closing_panel = div()
                     .flex_none()
@@ -6317,7 +6460,7 @@ impl Render for Workbench {
                     .child(self.render_activity_bar(cx))
                     .child(center),
             )
-            .children(self.render_global_ink_overlay(cx));
+            .children(self.render_global_ink_overlay());
         let backdrop = self.settings.background().map(|p| {
             img(p.to_path_buf())
                 .absolute()
@@ -6606,6 +6749,7 @@ impl Render for Workbench {
                 self.native_webviews.clone(),
                 cx.entity().downgrade(),
             ))
+            .children(self.render_global_ink_input(cx))
     }
 }
 
@@ -6665,6 +6809,7 @@ struct BuiltDocEditor {
 }
 
 struct PreparedFile {
+    version: DiskVersion,
     text: String,
     crlf: bool,
     lang: &'static str,
@@ -6681,7 +6826,7 @@ struct PreparedFile {
     is_diff: bool,
 }
 
-fn prepare_file(path: &Path, bytes: Vec<u8>) -> PreparedFile {
+fn prepare_file(path: &Path, bytes: Vec<u8>, version: DiskVersion) -> PreparedFile {
     let nbt = crate::nbt::decode_file(path, &bytes);
     let view = if nbt.is_none() {
         crate::viewer::view(path, &bytes)
@@ -6733,6 +6878,7 @@ fn prepare_file(path: &Path, bytes: Vec<u8>) -> PreparedFile {
     let long_lines =
         !read_only && text.len() <= MAX_AUTO_WRAP_BYTES && stats.dominated_by_long_lines();
     PreparedFile {
+        version,
         text,
         crlf,
         lang,
@@ -6840,22 +6986,8 @@ pub(crate) fn write_doc_to_disk(
     text: &str,
     crlf: bool,
     nbt_format: Option<crate::nbt::NbtFormat>,
-) -> Result<(), String> {
-    if let Some(fmt) = nbt_format {
-        let bytes = crate::nbt::encode_file(text, fmt)?;
-        if let Some(t) = wsl {
-            if remote_write(t, path, &bytes, false).is_some() {
-                return Ok(());
-            }
-        }
-        return core::write_bytes(path, &bytes);
-    }
-    if let Some(t) = wsl {
-        if remote_write(t, path, text.as_bytes(), crlf).is_some() {
-            return Ok(());
-        }
-    }
-    core::write_text(path, text, crlf)
+) -> Result<DiskVersion, String> {
+    disk::write_doc(wsl, path, text, crlf, nbt_format, None)
 }
 
 fn remote_scan(
