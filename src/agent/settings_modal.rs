@@ -1,6 +1,6 @@
 use super::{
     agent_glyph, agent_id, agent_name, menu::effort_note, model_groups, opencode_config_file,
-    ConfigOpt, Status,
+    opencode_project_config, ConfigOpt, Status,
 };
 use crate::i18n::tr;
 use crate::theme::{self, c, GlassExt};
@@ -11,6 +11,7 @@ use gpui_kit::component::{
     h_flex, v_flex, Disableable, Icon, IconName, Sizable,
 };
 use gpui_kit::{prelude::FluentBuilder, *};
+use std::path::{Path, PathBuf};
 
 #[derive(Clone, Copy, PartialEq, Eq, Default, Debug)]
 pub enum Tab {
@@ -65,6 +66,76 @@ impl Tab {
 const COMPACT: f32 = 600.;
 
 impl Workbench {
+    pub(crate) fn render_provider_settings_button(&self, cx: &mut Context<Self>) -> Button {
+        let label = crate::trf!("{name} settings"; name => agent_name());
+        Button::new("ag-provider-settings")
+            .icon(Lucide::Settings)
+            .xsmall()
+            .ghost()
+            .cursor_pointer()
+            .accessibility_label(label.clone())
+            .tooltip(label)
+            .on_click(cx.listener(|this, _, w, cx| {
+                let id = agent_id();
+                let config = if crate::acp::is_opencode(&id) {
+                    opencode_project_config(&this.agent_cwd()).or_else(opencode_config_file)
+                } else {
+                    this.provider_user_config(&id).filter(|path| path.is_file())
+                };
+                if let Some(path) = config {
+                    this.open_file(path, w, cx);
+                } else {
+                    this.agent.settings_tab = Tab::Agent;
+                    this.agent_open_options(w, cx);
+                }
+            }))
+    }
+
+    fn provider_user_config(&self, id: &str) -> Option<PathBuf> {
+        let env_path = |key| {
+            std::env::var_os(key)
+                .filter(|path| !path.is_empty())
+                .map(PathBuf::from)
+        };
+        let home = || env_path("USERPROFILE").or_else(|| env_path("HOME"));
+        let path = match id {
+            "claude-acp" => self
+                .agent_account()
+                .filter(|account| account.family == "claude")
+                .map(|account| account.dir)
+                .or_else(|| env_path("CLAUDE_CONFIG_DIR"))
+                .or_else(|| home().map(|home| home.join(".claude")))?
+                .join("settings.json"),
+            "codex-acp" => env_path("CODEX_HOME")
+                .or_else(|| home().map(|home| home.join(".codex")))?
+                .join("config.toml"),
+            "gemini" => env_path("GEMINI_CLI_HOME")
+                .or_else(home)?
+                .join(".gemini")
+                .join("settings.json"),
+            _ => return None,
+        };
+        Some(path)
+    }
+
+    pub(super) fn is_provider_config_path(&self, path: &Path) -> bool {
+        let user_config = |id| self.provider_user_config(id).as_deref() == Some(path);
+        match path.file_name().and_then(|name| name.to_str()) {
+            Some("opencode.json" | "opencode.jsonc") => true,
+            Some("config.toml") => path.ends_with(".codex/config.toml") || user_config("codex-acp"),
+            Some("settings.json") => {
+                path.ends_with(".claude/settings.json")
+                    || path.ends_with(".gemini/settings.json")
+                    || user_config("claude-acp")
+                    || user_config("gemini")
+                    || self.settings.agent_accounts.iter().any(|account| {
+                        account.family == "claude" && path.parent() == Some(account.dir.as_path())
+                    })
+            }
+            _ => false,
+        }
+    }
+
     pub(crate) fn render_agent_settings(
         &self,
         window: &mut Window,
@@ -669,7 +740,75 @@ impl Workbench {
                 });
             });
         let chats = self.agent.history.len();
+        let worktree_on = self.agent.worktree.is_some();
+        let other_folder = self.agent_other_folder();
         v_flex()
+            .child(row(
+                tr("Folder").into(),
+                Some(self.agent_cwd().display().to_string().into()),
+                h_flex()
+                    .flex_wrap()
+                    .gap_1()
+                    .child(
+                        Button::new("ag-set-folder")
+                            .label(tr("Another folder…"))
+                            .small()
+                            .disabled(worktree_on)
+                            .on_click(cx.listener(|this, _, w, cx| {
+                                this.agent_close_options(w, cx);
+                                this.agent_pick_folder(w, cx);
+                            })),
+                    )
+                    .when(other_folder.is_some() && self.root.is_some(), |h| {
+                        h.child(
+                            Button::new("ag-set-workspace-folder")
+                                .label(tr("Use the open folder"))
+                                .small()
+                                .ghost()
+                                .on_click(cx.listener(|this, _, _, cx| this.agent_use_folder(None, cx))),
+                        )
+                    })
+                    .into_any_element(),
+                compact,
+            ))
+            .child(divider())
+            .child(row(
+                tr("Worktree").into(),
+                None,
+                Button::new("ag-set-worktree")
+                    .label(if worktree_on {
+                        tr("Own worktree (on): remove it")
+                    } else {
+                        tr("Work in its own git worktree")
+                    })
+                    .small()
+                    .loading(self.agent.worktree_busy)
+                    .on_click(cx.listener(|this, _, w, cx| {
+                        this.agent_close_options(w, cx);
+                        this.agent_worktree_toggle(cx);
+                    }))
+                    .into_any_element(),
+                compact,
+            ))
+            .child(divider())
+            .child(row(
+                tr("Agent panel").into(),
+                None,
+                Button::new("ag-set-dock")
+                    .label(if self.settings.agent_right {
+                        tr("Move to the left side bar")
+                    } else {
+                        tr("Move to the right side")
+                    })
+                    .small()
+                    .on_click(cx.listener(|this, _, w, cx| {
+                        this.agent_close_options(w, cx);
+                        this.agent_move_dock(w, cx);
+                    }))
+                    .into_any_element(),
+                compact,
+            ))
+            .child(divider())
             .child(row(tr("Stop when idle").into(), Some(tr("FluxCode already trims idle RAM and CPU automatically while keeping the agent live. Turn this on only if you want it fully stopped after 10 quiet minutes.").into()), idle.into_any_element(), false))
             .child(divider())
             .child(row(
@@ -779,7 +918,7 @@ impl Workbench {
                 });
             col = col.child(divider()).child(row(
                 tr("Optimization").into(),
-                Some(tr("Live Kalman-Lyapunov memory control, EcoQoS idle cooling, lossless multi-hunk delta context, and frame-paced streaming.").into()),
+                None,
                 opt_ctrl.into_any_element(),
                 true,
             ));
@@ -805,32 +944,38 @@ impl Workbench {
         if let Some(f) = fam {
             let current = self.agent_account().map(|a| a.name);
             let waiting = self.agent.account_wait.as_ref().map(|a| a.name.clone());
-            let mut acc_col = v_flex().w_full().gap_2();
+            let mut acc_col = v_flex().w_full().gap_1p5();
 
             let profile_card = |card_id: String,
                                 id_info: crate::agent::worktree::ProfileIdentity,
                                 is_active: bool,
                                 actions: AnyElement| {
-                let status_label = if id_info.synced {
-                    tr("Synced")
+                let status_label = if let Some(mask) = id_info.key_mask.clone() {
+                    mask
+                } else if id_info.synced {
+                    tr("Ready").to_string()
+                } else if f == "opencode" {
+                    tr("No key").to_string()
                 } else {
-                    tr("Sign in required")
+                    tr("Sign in required").to_string()
                 };
                 let status_col = if id_info.synced {
                     theme::GREEN
+                } else if f == "opencode" {
+                    theme::FG_DIM
                 } else {
                     theme::WARN
                 };
-                let email_text = id_info
-                    .email
-                    .clone()
-                    .unwrap_or_else(|| tr("No email detected yet").to_string());
-                v_flex()
+                let detail = id_info.email.clone();
+                h_flex()
                     .id(SharedString::from(card_id))
                     .relative()
                     .w_full()
-                    .p_2p5()
+                    .flex_wrap()
+                    .px_2p5()
+                    .py_2()
                     .gap_2()
+                    .items_center()
                     .rounded(px(6.))
                     .border_1()
                     .border_color(if is_active {
@@ -845,90 +990,70 @@ impl Workbench {
                     } else {
                         c(theme::BG_ELEVATED).into()
                     })
-                    .child(crate::ui::liquid::fresnel_top_sheen())
                     .child(
                         h_flex()
-                            .gap_2()
+                            .flex_1()
+                            .min_w(theme::u(160.))
+                            .gap_1p5()
                             .items_center()
                             .child(
                                 div()
                                     .flex_none()
-                                    .size(theme::u(28.))
+                                    .size(px(6.))
                                     .rounded_full()
-                                    .bg(c(theme::ACCENT).opacity(0.12))
-                                    .border_1()
-                                    .border_color(c(theme::ACCENT).opacity(0.45))
-                                    .flex()
-                                    .items_center()
-                                    .justify_center()
-                                    .text_xs()
-                                    .font_weight(FontWeight::BOLD)
-                                    .text_color(c(theme::ACCENT_TEXT))
-                                    .child(id_info.initial),
+                                    .bg(c(status_col)),
                             )
                             .child(
-                                v_flex()
-                                    .flex_1()
-                                    .min_w_0()
-                                    .child(
-                                        h_flex()
-                                            .flex_wrap()
-                                            .gap_1p5()
-                                            .items_center()
-                                            .child(
-                                                div()
-                                                    .text_xs()
-                                                    .font_weight(FontWeight::SEMIBOLD)
-                                                    .text_color(c(theme::FG_STRONG))
-                                                    .child(id_info.name),
-                                            )
-                                            .child(
-                                                div()
-                                                    .px_1p5()
-                                                    .rounded(px(4.))
-                                                    .border_1()
-                                                    .border_color(c(status_col).opacity(0.42))
-                                                    .bg(c(status_col).opacity(0.10))
-                                                    .text_size(theme::u(10.))
-                                                    .text_color(c(status_col))
-                                                    .child(status_label),
-                                            )
-                                            .when_some(id_info.tier, |h, tier| {
-                                                h.child(
-                                                    div()
-                                                        .px_1p5()
-                                                        .rounded(px(4.))
-                                                        .bg(c(theme::ACCENT).opacity(0.14))
-                                                        .text_size(theme::u(10.))
-                                                        .text_color(c(theme::ACCENT_TEXT))
-                                                        .child(tier),
-                                                )
-                                            })
-                                            .when_some(id_info.flow_profile, |h, fp| {
-                                                h.child(
-                                                    div()
-                                                        .px_1p5()
-                                                        .rounded(px(4.))
-                                                        .border_1()
-                                                        .border_color(c(theme::BORDER))
-                                                        .text_size(theme::u(10.))
-                                                        .text_color(c(theme::FG_MUTED))
-                                                        .child(format!("Flow: {fp}")),
-                                                )
-                                            }),
-                                    )
-                                    .child(
-                                        div()
-                                            .text_xs()
-                                            .truncate()
-                                            .text_color(c(if id_info.email.is_some() {
-                                                theme::FG
-                                            } else {
-                                                theme::FG_DIM
-                                            }))
-                                            .child(email_text),
-                                    ),
-                            ),
+                                div()
+                                    .text_xs()
+                                    .font_weight(FontWeight::SEMIBOLD)
+                                    .text_color(c(theme::FG_STRONG))
+                                    .child(id_info.name),
+                            )
+                            .child(
+                                div()
+                                    .px_1p5()
+                                    .rounded(px(4.))
+                                    .border_1()
+                                    .border_color(c(status_col).opacity(0.42))
+                                    .bg(c(status_col).opacity(0.10))
+                                    .text_size(theme::u(10.))
+                                    .text_color(c(status_col))
+                                    .child(status_label),
+                            )
+                            .when_some(detail, |h, em| {
+                                h.child(
+                                    div()
+                                        .min_w_0()
+                                        .truncate()
+                                        .text_xs()
+                                        .text_color(c(theme::FG_MUTED))
+                                        .child(em),
+                                )
+                            })
+                            .when_some(id_info.tier, |h, tier| {
+                                h.child(
+                                    div()
+                                        .px_1p5()
+                                        .rounded(px(4.))
+                                        .bg(c(theme::ACCENT).opacity(0.14))
+                                        .text_size(theme::u(10.))
+                                        .text_color(c(theme::ACCENT_TEXT))
+                                        .child(tier),
+                                )
+                            })
+                            .when_some(id_info.flow_profile, |h, fp| {
+                                h.child(
+                                    div()
+                                        .px_1p5()
+                                        .rounded(px(4.))
+                                        .border_1()
+                                        .border_color(c(theme::BORDER))
+                                        .text_size(theme::u(10.))
+                                        .text_color(c(theme::FG_MUTED))
+                                        .child(format!("Flow: {fp}")),
+                                )
+                            }),
                     )
                     .child(actions)
             };
@@ -948,8 +1073,9 @@ impl Workbench {
                 },
             );
             let def_actions = h_flex()
+                .flex_none()
                 .flex_wrap()
-                .gap_1p5()
+                .gap_1()
                 .child(
                     Button::new("ag-set-acc-def")
                         .label(tr(if current.is_none() { "Active" } else { "Use" }))
@@ -959,10 +1085,14 @@ impl Workbench {
                         .when(current.is_some(), |b| b.ghost())
                         .on_click(cx.listener(|this, _, _, cx| this.agent_use_account(None, cx))),
                 )
-                .when(f == "antigravity", |h| {
+                .when(matches!(f, "antigravity" | "opencode"), |h| {
                     h.child(
                         Button::new("ag-set-acc-def-login")
-                            .label(tr("Choose login method…"))
+                            .label(if f == "opencode" {
+                                tr("API key…")
+                            } else {
+                                tr("Choose login method…")
+                            })
                             .xsmall()
                             .ghost()
                             .on_click(cx.listener(|this, _, w, cx| {
@@ -1000,8 +1130,9 @@ impl Workbench {
                     },
                 );
                 let card_actions = h_flex()
+                    .flex_none()
                     .flex_wrap()
-                    .gap_1p5()
+                    .gap_1()
                     .child(
                         Button::new(SharedString::from(format!("ag-set-acc-{name}")))
                             .label(tr(if on { "Active" } else { "Use" }))
@@ -1013,12 +1144,16 @@ impl Workbench {
                                 this.agent_use_account(Some(name.clone()), cx);
                             })),
                     )
-                    .when(f == "antigravity", |h| {
+                    .when(matches!(f, "antigravity" | "opencode"), |h| {
                         h.child(
                             Button::new(SharedString::from(format!(
                                 "ag-set-acc-login-{login_name}"
                             )))
-                            .label(tr("Sign in / Switch login"))
+                            .label(if f == "opencode" {
+                                tr("API key…")
+                            } else {
+                                tr("Sign in / Switch login")
+                            })
                             .xsmall()
                             .ghost()
                             .on_click(cx.listener(
@@ -1032,7 +1167,7 @@ impl Workbench {
                     })
                     .child(
                         Button::new(SharedString::from(format!("ag-set-acc-out-{signout_name}")))
-                            .label(tr("Sign out"))
+                            .label(tr("Remove"))
                             .xsmall()
                             .ghost()
                             .on_click(cx.listener(move |this, _, _, cx| {
@@ -1058,30 +1193,59 @@ impl Workbench {
                         .xsmall()
                         .on_click(cx.listener(|this, _, _, cx| this.agent_cancel_account(cx))),
                     None => Button::new("ag-set-acc-add")
-                        .label(tr("Add account and sign in…"))
+                        .label(if f == "opencode" {
+                            tr("Add API key profile…")
+                        } else {
+                            tr("Add account and sign in…")
+                        })
                         .xsmall()
                         .primary()
                         .on_click(cx.listener(move |this, _, w, cx| {
                             this.agent_add_account(cx);
-                            if f == "antigravity" {
+                            if matches!(f, "antigravity" | "opencode") {
                                 this.agent_close_options(w, cx);
                             }
                         })),
                 }),
             );
+            let acc_desc = match f {
+                "opencode" => Some(tr("OpenCode API key profiles.").into()),
+                "antigravity" => Some(tr("Synced Antigravity profiles.").into()),
+                _ => None,
+            };
             col = col.child(divider()).child(row(
                 tr("Account").into(),
-                Some(tr("Synced with real Antigravity profiles. Choose Google Default Browser, Gemini Enterprise, or API key login per profile.").into()),
+                acc_desc,
                 acc_col.into_any_element(),
                 true,
             ));
         }
-        col = col.child(divider()).child(row(
-            tr("Antigravity & Google Flow").into(),
-            Some(tr("Pure-Rust multi-account router, Chrome session manager, credit check, and Flow MCP bridge.").into()),
-            self.render_gflow_panel(cx),
-            true,
-        ));
+        if fam == Some("antigravity") {
+            col = col.child(divider()).child(row(
+                tr("Antigravity & Google Flow").into(),
+                Some(tr("Multi-account Flow sessions and credits.").into()),
+                self.render_gflow_panel(cx),
+                true,
+            ));
+        } else {
+            let weak_gf = cx.entity().downgrade();
+            col = col.child(divider()).child(row(
+                tr("Google Flow MCP").into(),
+                None,
+                crate::ui::McToggle::new("ag-set-gf-mcp")
+                    .checked(self.settings.agent_gflow_mcp)
+                    .on_click(move |on: &bool, _, cx| {
+                        let on = *on;
+                        _ = weak_gf.update(cx, |this, cx| {
+                            this.settings.agent_gflow_mcp = on;
+                            this.settings.save();
+                            cx.notify();
+                        });
+                    })
+                    .into_any_element(),
+                false,
+            ));
+        }
         if crate::acp::managed(&id) {
             let id2 = id.clone();
             col = col.child(divider()).child(row(
