@@ -2677,6 +2677,7 @@ impl Workbench {
             return;
         }
         let closed = self.docs.remove(ix);
+        self.scm.diff_requests.remove(&closed.path);
         if !closed.read_only {
             self.copilot.did_close(&closed.path);
             self.closed_tabs.retain(|p| *p != closed.path);
@@ -4775,27 +4776,29 @@ impl Workbench {
                                 }),
                         )
                     })
-                    .child(
-                        div()
-                            .id(("tab-x", id_hash))
-                            .flex_none()
-                            .size(theme::u(20.))
-                            .flex()
-                            .items_center()
-                            .justify_center()
-                            .rounded(px(3.))
-                            .text_color(if d.dirty {
-                                c(theme::ACCENT_TEXT)
-                            } else {
-                                c(theme::FG_MUTED)
-                            })
-                            .hover(|s| s.bg(c(theme::BG_HOVER)).text_color(c(theme::FG_STRONG)))
-                            .child(if d.dirty { "●" } else { "×" })
-                            .on_click(cx.listener(move |this, _, window, cx| {
-                                cx.stop_propagation();
-                                this.close(ix, window, cx);
-                            })),
-                    )
+                    .when(self.settings.show_tab_close_button || Some(ix) == self.active || d.dirty, |el| {
+                        el.child(
+                            div()
+                                .id(("tab-x", id_hash))
+                                .flex_none()
+                                .size(theme::u(20.))
+                                .flex()
+                                .items_center()
+                                .justify_center()
+                                .rounded(px(3.))
+                                .text_color(if d.dirty {
+                                    c(theme::ACCENT_TEXT)
+                                } else {
+                                    c(theme::FG_MUTED)
+                                })
+                                .hover(|s| s.bg(c(theme::BG_HOVER)).text_color(c(theme::FG_STRONG)))
+                                .child(if d.dirty { "●" } else { "×" })
+                                .on_click(cx.listener(move |this, _, window, cx| {
+                                    cx.stop_propagation();
+                                    this.close(ix, window, cx);
+                                })),
+                        )
+                    })
                     .on_click(cx.listener(move |this, _, window, cx| {
                         this.agent.user_nav = Some(std::time::Instant::now());
                         this.activate(ix, window, cx)
@@ -4972,6 +4975,7 @@ impl Workbench {
             .collect();
         for &i in doomed.iter().rev() {
             let closed = self.docs.remove(i);
+            self.scm.diff_requests.remove(&closed.path);
             if !closed.read_only {
                 self.copilot.did_close(&closed.path);
                 self.closed_tabs.retain(|p| *p != closed.path);
@@ -5030,7 +5034,9 @@ impl Workbench {
                     .flex_1()
                     .min_w_0()
                     .overflow_hidden()
-                    .child(self.render_breadcrumbs(ix)),
+                    .when(self.settings.show_breadcrumbs, |el| {
+                        el.child(self.render_breadcrumbs(ix))
+                    }),
             )
             .child(tools)
     }
@@ -6352,40 +6358,67 @@ impl Render for Workbench {
                 "full-in",
             );
             if vis.sidebar {
-                h_flex()
-                    .flex_1()
-                    .min_w_0()
-                    .h_full()
-                    .child(side_column(self, window, cx))
-                    .when(self.sidebar_open, |h| {
-                        h.child(handle("sidebar-resize", 1, self, cx))
-                    })
-                    .child(agent)
-                    .into_any_element()
+                if self.settings.sidebar_right {
+                    h_flex()
+                        .flex_1()
+                        .min_w_0()
+                        .h_full()
+                        .child(agent)
+                        .when(self.sidebar_open, |h| {
+                            h.child(handle("sidebar-resize", 1, self, cx))
+                        })
+                        .child(side_column(self, window, cx))
+                        .into_any_element()
+                } else {
+                    h_flex()
+                        .flex_1()
+                        .min_w_0()
+                        .h_full()
+                        .child(side_column(self, window, cx))
+                        .when(self.sidebar_open, |h| {
+                            h.child(handle("sidebar-resize", 1, self, cx))
+                        })
+                        .child(agent)
+                        .into_any_element()
+                }
             } else {
                 agent
             }
         } else {
             let ep = editor_and_panel.unwrap_or_else(|| div().into_any_element());
             if vis.sidebar {
-                h_flex()
-                    .flex_1()
-                    .min_w_0()
-                    .h_full()
-                    .child(side_column(self, window, cx))
-                    .when(self.sidebar_open, |h| {
-                        h.child(handle("sidebar-resize", 1, self, cx))
-                    })
-                    .child(fade(
-                        div()
-                            .flex_1()
-                            .min_w_0()
-                            .h_full()
-                            .overflow_hidden()
-                            .child(ep),
-                        "editor-in",
-                    ))
-                    .into_any_element()
+                let editor_box = fade(
+                    div()
+                        .flex_1()
+                        .min_w_0()
+                        .h_full()
+                        .overflow_hidden()
+                        .child(ep),
+                    "editor-in",
+                );
+                if self.settings.sidebar_right {
+                    h_flex()
+                        .flex_1()
+                        .min_w_0()
+                        .h_full()
+                        .child(editor_box)
+                        .when(self.sidebar_open, |h| {
+                            h.child(handle("sidebar-resize", 1, self, cx))
+                        })
+                        .child(side_column(self, window, cx))
+                        .into_any_element()
+                } else {
+                    h_flex()
+                        .flex_1()
+                        .min_w_0()
+                        .h_full()
+                        .child(side_column(self, window, cx))
+                        .when(self.sidebar_open, |h| {
+                            h.child(handle("sidebar-resize", 1, self, cx))
+                        })
+                        .child(editor_box)
+                        .into_any_element()
+                }
             } else {
                 fade(
                     div()
@@ -6433,33 +6466,55 @@ impl Render for Workbench {
             } else {
                 dock.into_any_element()
             };
-            h_flex()
-                .flex_1()
-                .min_w_0()
-                .h_full()
-                .child(
-                    div()
-                        .flex_1()
-                        .min_w_0()
-                        .h_full()
-                        .overflow_hidden()
-                        .child(center),
-                )
-                .when(right_on, |h| h.child(handle("agent-resize", 2, self, cx)))
-                .child(dock)
-                .into_any_element()
+            if self.settings.sidebar_right {
+                h_flex()
+                    .flex_1()
+                    .min_w_0()
+                    .h_full()
+                    .child(dock)
+                    .when(right_on, |h| h.child(handle("agent-resize", 2, self, cx)))
+                    .child(
+                        div()
+                            .flex_1()
+                            .min_w_0()
+                            .h_full()
+                            .overflow_hidden()
+                            .child(center),
+                    )
+            } else {
+                h_flex()
+                    .flex_1()
+                    .min_w_0()
+                    .h_full()
+                    .child(
+                        div()
+                            .flex_1()
+                            .min_w_0()
+                            .h_full()
+                            .overflow_hidden()
+                            .child(center),
+                    )
+                    .when(right_on, |h| h.child(handle("agent-resize", 2, self, cx)))
+                    .child(dock)
+            }
+            .into_any_element()
         };
         let main = div()
             .relative()
             .flex_1()
             .min_h_0()
             .size_full()
-            .child(
+            .child(if self.settings.sidebar_right {
+                h_flex()
+                    .size_full()
+                    .child(center)
+                    .child(self.render_activity_bar(cx))
+            } else {
                 h_flex()
                     .size_full()
                     .child(self.render_activity_bar(cx))
-                    .child(center),
-            )
+                    .child(center)
+            })
             .children(self.render_global_ink_overlay());
         let backdrop = self.settings.background().map(|p| {
             img(p.to_path_buf())
@@ -6507,12 +6562,13 @@ impl Render for Workbench {
             .on_mouse_move(cx.listener(|this, ev: &MouseMoveEvent, window, cx| {
                 let total = f32::from(window.viewport_size().width);
                 let x = f32::from(ev.position.x);
+                let pane_x = if this.settings.sidebar_right { total - x } else { x };
                 match this.resizing {
                     1 => {
                         this.sidebar_width =
-                            (x - f32::from(theme::u(40.))).clamp(160., (total * 0.45).max(200.))
+                            (pane_x - f32::from(theme::u(40.))).clamp(160., (total * 0.45).max(200.))
                     }
-                    2 => this.agent_width = (total - x).clamp(260., (total * 0.6).max(300.)),
+                    2 => this.agent_width = (total - pane_x).clamp(260., (total * 0.6).max(300.)),
                     3 | 4 => {
                         let Some((x0, w0)) = this.agent.full.drag else {
                             return;
@@ -6731,7 +6787,9 @@ impl Render for Workbench {
             )
             .child(self.render_title_bar(window, cx))
             .child(main)
-            .child(self.render_status_bar(window, cx))
+            .when(self.settings.show_status_bar, |el| {
+                el.child(self.render_status_bar(window, cx))
+            })
             .when(self.quick.open, |v| {
                 v.child(self.render_quick_open(window, cx))
             })
