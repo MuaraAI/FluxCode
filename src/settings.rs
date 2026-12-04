@@ -287,6 +287,8 @@ impl Settings {
         self.icon_theme = def.icon_theme;
         self.language = def.language;
         self.ui_size = def.ui_size;
+        self.show_activity_bar = def.show_activity_bar;
+        self.compact_mode = def.compact_mode;
         self.bg_image = def.bg_image;
         self.bg_visibility = def.bg_visibility;
         self.glass = def.glass;
@@ -533,6 +535,8 @@ impl SettingsSection {
                     || s.icon_theme != def.icon_theme
                     || s.language != def.language
                     || s.ui_size != def.ui_size
+                    || s.show_activity_bar != def.show_activity_bar
+                    || s.compact_mode != def.compact_mode
                     || s.bg_image.is_some()
                     || s.bg_visibility != def.bg_visibility
                     || s.glass != def.glass
@@ -2620,8 +2624,8 @@ impl Workbench {
             tr("Twelve scenes drawn live in your theme's colors: change the theme and the scene changes with it. Nothing to download, and they fit any window size.").into()
         };
         let mut out = vec![
-            SettingEntry::inline("Appearance", "Show activity bar", tr("Show the side activity bar.").into(), "activity bar side visibility", settings_toggle("ab", "Show activity bar", s.show_activity_bar, cx, |w| w.settings.show_activity_bar = !w.settings.show_activity_bar)),
-            SettingEntry::inline("Appearance", "Compact mode", tr("Hide the activity bar, status bar, and breadcrumbs for more editor space.").into(), "compact mode minimal zen", settings_toggle("cm", "Compact mode", s.compact_mode, cx, |w| w.settings.compact_mode = !w.settings.compact_mode)),
+            SettingEntry::inline("Display & language", "Show activity bar", tr("Show the side activity bar.").into(), "activity bar side visibility", settings_toggle("ab", "Show activity bar", s.show_activity_bar, cx, |w| w.settings.show_activity_bar = !w.settings.show_activity_bar)),
+            SettingEntry::inline("Display & language", "Compact mode", tr("Hide the activity bar, status bar, and breadcrumbs for more editor space.").into(), "compact mode minimal zen", settings_toggle("cm", "Compact mode", s.compact_mode, cx, |w| w.settings.compact_mode = !w.settings.compact_mode)),
             SettingEntry::inline(
                 "Display & language",
                 "Language",
