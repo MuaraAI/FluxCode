@@ -36,6 +36,10 @@ split-column hits (`split_width` in `SelectionLayer`), `hunk_position`/`move_hun
 follow viewport scroll position via `partition_point`, and `rebuild()` fuses row
 indexing with compact 12-byte `overview_marks` into a single linear pass.
 
+4. `notify` re-export in `src/lib.rs`:
+
+**Editor Git gutter shares the existing file watcher crate.** `src/lib.rs` re-exports `notify` so FluxCode can watch active files and `.git` metadata without adding a duplicate dependency in `Cargo.toml`.
+
 To update: copy the new upstream version over this folder (without `Cargo.toml.orig`,
 `Cargo.lock` and `.cargo_vcs_info.json`) and apply all three changes again unless upstream
 fixes them.

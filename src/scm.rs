@@ -238,7 +238,7 @@ pub struct Scm {
     pub message: Entity<InputState>,
     pub msg_non_empty: bool,
     pub workspace_generation: u64,
-    refreshing: bool,
+    pub(crate) refreshing: bool,
     again: bool,
     show_changes_view: bool,
     show_tree: bool,
@@ -555,7 +555,11 @@ impl Workbench {
                     s.commit_files.clear();
                     s.confirm_discard = None;
                 }
-                s.repo = snap.repo;
+                s.repo = snap.repo.clone();
+                if s.repo.is_none() {
+                    this.scm_editor.clear_git_dirs();
+                }
+                let s = &mut this.scm;
                 s.status = snap.status;
                 if let Some(log) = snap.log {
                     s.graph = crate::scm_graph::compute_graph(&log);
@@ -576,6 +580,8 @@ impl Workbench {
                     s.again = false;
                     this.scm_refresh(cx);
                 }
+                this.invalidate_scm_editor_diffs(cx);
+                this.sync_scm_editor_watches(cx);
                 cx.notify();
             });
         })
