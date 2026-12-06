@@ -350,7 +350,10 @@ pub const ID: &[(&str, &str)] = &[
     ("Attach files: images, PDF, Word, Excel, PowerPoint, code… (or drop / paste them)", "Lampirkan file: gambar, PDF, Word, Excel, PowerPoint, kode… (atau seret / tempel)"),
     ("Mention a file in the project", "Sebut file di project"),
     ("Stop the answer", "Hentikan jawaban"),
-    ("FluxCode is open source under the GPL-3.0 license (pre-release). Ready for daily use, with regular updates on GitHub.", "FluxCode open source dengan lisensi GPL-3.0 (pre-release). Siap dipakai harian, dengan pembaruan rutin di GitHub."),
+    (
+        "FluxCode is open source under the GPL-3.0 license (pre-release). Ready for daily use, with regular updates on GitHub.",
+        "FluxCode open source dengan lisensi GPL-3.0 (pre-release). Siap dipakai harian, dengan pembaruan rutin di GitHub.",
+    ),
     ("A MuaraAI project. Copyright (C) 2026 MuaraAI and contributors.", "Proyek MuaraAI. Copyright (C) 2026 MuaraAI dan kontributor."),
     ("Open the repository", "Buka repository"),
     ("Report a problem", "Laporkan masalah"),

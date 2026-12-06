@@ -2971,7 +2971,12 @@ impl Workbench {
                             .w_full()
                             .gap_2p5()
                             .text_xs()
-                            .child(div().text_sm().text_color(c(theme::FG_STRONG)).child(tr("FluxCode is open source under the GPL-3.0 license (pre-release). Ready for daily use, with regular updates on GitHub.")))
+                            .child(
+                                div()
+                                    .text_sm()
+                                    .text_color(c(theme::FG_STRONG))
+                                    .child(tr("FluxCode is open source under the GPL-3.0 license (pre-release). Ready for daily use, with regular updates on GitHub.")),
+                            )
                             .child(div().text_color(c(theme::FG_MUTED)).child(tr("A MuaraAI project. Copyright (C) 2026 MuaraAI and contributors.")))
                             .child(
                                 h_flex()

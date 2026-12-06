@@ -1052,7 +1052,11 @@ mod tests {
 &lt;h2&gt;Download&lt;/h2&gt;
 &lt;table&gt;&lt;tr&gt;&lt;td&gt;x&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;</content>
   </entry>
-  <entry><link rel="alternate" type="text/html" href="https://github.com/MuaraAI/FluxCode/releases/tag/v99.0.0-pre.1"/><title>FluxCode v99.0.0-pre.1</title><content type="html">&lt;ul&gt;&lt;li&gt;Older&lt;/li&gt;&lt;/ul&gt;</content></entry>
+  <entry>
+    <link rel="alternate" type="text/html" href="https://github.com/MuaraAI/FluxCode/releases/tag/v99.0.0-pre.1"/>
+    <title>FluxCode v99.0.0-pre.1</title>
+    <content type="html">&lt;ul&gt;&lt;li&gt;Older&lt;/li&gt;&lt;/ul&gt;</content>
+  </entry>
 </feed>"#;
         let list = feed_releases(xml);
         let r = newest(&list, BUILD).unwrap();

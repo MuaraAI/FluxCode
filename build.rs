@@ -393,7 +393,10 @@ fn release_builds(this_build: &str) {
     }
 
     let src = format!(
-        "/// (release title, the build it came in), from git; see build.rs.\npub const RELEASE_BUILDS: &[(&str, &str)] = &[\n{rows}];\n/// (release tag, date, commit subjects), from git; fallback when changelog.flux has no newer entry.\npub const RELEASE_COMMITS: &[(&str, &str, &[&str])] = &[\n{commit_rows}];\n"
+        "/// (release title, the build it came in), from git; see build.rs.\n\
+         pub const RELEASE_BUILDS: &[(&str, &str)] = &[\n{rows}];\n\
+         /// (release tag, date, commit subjects), from git; fallback when changelog.flux has no newer entry.\n\
+         pub const RELEASE_COMMITS: &[(&str, &str, &[&str])] = &[\n{commit_rows}];\n"
     );
     std::fs::write(out.join("release_builds.rs"), src).expect("write release_builds.rs");
 }
