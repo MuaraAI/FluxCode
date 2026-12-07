@@ -1161,9 +1161,11 @@ Beach	Plage
 Mountains	Montagnes
 Anime	Anime
 None	Aucun
-Animated background	Arrière-plan animé
-Background animation	Animation d'arrière-plan
-Your background image shows instead. Remove it to see the scene.	Votre image d'arrière-plan s'affiche à la place. Supprimez-la pour voir la scène.
+Wallpaper	Fond d'écran
+Built-in wallpaper	Fond d'écran intégré
+Screentone	Screentone
+Your background image shows instead. Remove it to see the built-in wallpaper.	Votre image d'arrière-plan s'affiche à la place. Supprimez-la pour voir le fond d'écran intégré.
+Halftone screentone wallpaper that adapts to light and dark themes.	Fond d'écran tramé screentone adapté aux thèmes clairs et sombres.
 {0} more matches	{0} autres correspondances
 Checking Copilot…	Vérification de Copilot…
 Ready, signed in as {user}. Suggestions appear as ghost text a moment after you stop typing; Tab accepts.	Prêt, connecté en tant que {user}. Les suggestions apparaissent en texte fantôme un instant après que vous avez cessé de taper ; Tab accepte.

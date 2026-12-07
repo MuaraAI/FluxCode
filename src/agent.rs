@@ -53,6 +53,7 @@ mod limit;
 pub(crate) mod mcp_heal;
 mod menu;
 pub(crate) mod opt;
+mod provider_form;
 mod saver;
 mod settings_modal;
 pub(crate) mod shots;
@@ -65,6 +66,7 @@ pub(crate) mod worktree;
 pub(crate) use menu::Menu;
 
 const MODE_ID: &str = "__mode";
+const MODEL_ID: &str = "__model";
 const FLAG_PREFIX: &str = "__flag:";
 
 #[derive(Clone, Debug, PartialEq)]
@@ -74,25 +76,51 @@ pub struct ConfigOpt {
     pub category: String,
     pub current: String,
     pub choices: Vec<(String, String, String)>,
+    pub boolean: bool,
 }
 
 impl ConfigOpt {
-    fn select(option: &Value) -> Option<Self> {
+    fn from_acp(option: &Value) -> Option<Self> {
         let str_of = |o: &Value, k: &str| {
             o.get(k)
                 .and_then(Value::as_str)
                 .unwrap_or_default()
                 .to_owned()
         };
-        if option
+        let kind = option
             .get("type")
             .and_then(Value::as_str)
-            .unwrap_or("select")
-            != "select"
-        {
+            .unwrap_or("select");
+        let id = str_of(option, "id");
+        if id.is_empty() {
             return None;
         }
-        let id = str_of(option, "id");
+        let name = option
+            .get("name")
+            .and_then(Value::as_str)
+            .unwrap_or(&id)
+            .to_owned();
+        if kind == "boolean" {
+            return Some(Self {
+                id,
+                name,
+                category: str_of(option, "category"),
+                current: option.get("currentValue")?.as_bool()?.to_string(),
+                choices: [("false", "Off"), ("true", "On")]
+                    .map(|(value, label)| {
+                        (
+                            value.into(),
+                            crate::i18n::tr(label).to_string(),
+                            String::new(),
+                        )
+                    })
+                    .into(),
+                boolean: true,
+            });
+        }
+        if kind != "select" {
+            return None;
+        }
         let category = str_of(option, "category");
         let category = match if category.is_empty() {
             id.as_str()
@@ -128,12 +156,13 @@ impl ConfigOpt {
                 Some((value, name, str_of(entry, "description")))
             })
             .collect();
-        (!id.is_empty() && !choices.is_empty()).then(|| Self {
+        (!choices.is_empty()).then(|| Self {
             id,
-            name: str_of(option, "name"),
+            name,
             category,
             current: str_of(option, "currentValue"),
             choices,
+            boolean: false,
         })
     }
 
@@ -143,6 +172,14 @@ impl ConfigOpt {
             .find(|c| c.0 == self.current)
             .map(|c| c.1.as_str())
             .unwrap_or(&self.current)
+    }
+}
+
+fn config_option_params(session: &str, id: &str, value: &str, boolean: bool) -> Value {
+    if boolean {
+        json!({ "sessionId": session, "configId": id, "type": "boolean", "value": value == "true" })
+    } else {
+        json!({ "sessionId": session, "configId": id, "value": value })
     }
 }
 
@@ -377,6 +414,7 @@ pub struct AgentState {
     pub geom: std::rc::Rc<std::cell::Cell<(f32, f32)>>,
     pub compose_w: std::rc::Rc<std::cell::Cell<f32>>,
     pub settings_tab: settings_modal::Tab,
+    provider_form: Option<Result<provider_form::Form, &'static str>>,
     pub settings_focus: FocusHandle,
     pub link_previews: crate::smart_link::LinkPreviewStore,
     _sub: Subscription,
@@ -799,6 +837,7 @@ impl AgentState {
             geom: std::rc::Rc::new(std::cell::Cell::new((0., 0.))),
             compose_w: std::rc::Rc::new(std::cell::Cell::new(0.)),
             settings_tab: Default::default(),
+            provider_form: None,
             settings_focus: cx.focus_handle(),
             link_previews: Default::default(),
             ask_inputs: crate::agent_ask::make_inputs(window, cx),
@@ -1083,9 +1122,7 @@ impl Workbench {
     }
 
     pub(crate) fn agent_proc_alive(&self) -> bool {
-        self.agent
-            .proc_id
-            .is_some_and(|id| self.procs.is_alive(id))
+        self.agent.proc_id.is_some_and(|id| self.procs.is_alive(id))
     }
 
     pub(crate) fn agent_wake_if_cooled(&mut self) {
@@ -1119,41 +1156,84 @@ impl Workbench {
     }
 
     fn agent_take_config(&mut self, v: &Value) {
-        let Some(opts) = v.get("configOptions").and_then(Value::as_array) else {
-            return;
-        };
-        let str_of =
-            |o: &Value, k: &str| o.get(k).and_then(Value::as_str).unwrap_or("").to_string();
-        let config: Vec<_> = opts.iter().filter_map(ConfigOpt::select).collect();
-        let effort = |opts: &[ConfigOpt]| opts.iter().position(|o| o.category == "thought_level");
-        let old = effort(&self.agent.config).map(|i| &self.agent.config[i]);
-        let new = effort(&config).map(|i| &config[i]);
-        if old != new {
-            self.agent.effort_drag.set(None);
-            self.agent.effort_from.set(None);
-        }
-        self.agent.config = config;
-        if let Some(m) = v.get("modes").filter(|m| m.is_object()) {
-            if !self.agent.config.iter().any(|o| o.category == "mode") {
-                let choices: Vec<(String, String, String)> = m
-                    .get("availableModes")
-                    .and_then(Value::as_array)
-                    .map(|a| {
-                        a.iter()
-                            .map(|c| (str_of(c, "id"), str_of(c, "name"), str_of(c, "description")))
-                            .filter(|c| !c.0.is_empty())
-                            .collect()
-                    })
-                    .unwrap_or_default();
-                if !choices.is_empty() {
-                    self.agent.config.push(ConfigOpt {
-                        id: MODE_ID.into(),
-                        name: "Mode".into(),
-                        category: "mode".into(),
-                        current: str_of(m, "currentModeId"),
-                        choices,
-                    });
+        if let Some(opts) = v.get("configOptions").and_then(Value::as_array) {
+            let mut config: Vec<_> = opts.iter().filter_map(ConfigOpt::from_acp).collect();
+            // Older agents can advertise models or modes separately from configOptions.
+            for legacy in self
+                .agent
+                .config
+                .iter()
+                .filter(|o| matches!(o.id.as_str(), MODE_ID | MODEL_ID))
+            {
+                if !config.iter().any(|o| o.category == legacy.category) {
+                    config.push(legacy.clone());
                 }
+            }
+            let effort =
+                |opts: &[ConfigOpt]| opts.iter().position(|o| o.category == "thought_level");
+            let old = effort(&self.agent.config).map(|i| &self.agent.config[i]);
+            let new = effort(&config).map(|i| &config[i]);
+            if old != new {
+                self.agent.effort_drag.set(None);
+                self.agent.effort_from.set(None);
+            }
+            self.agent.config = config;
+        }
+        for (id, name, category, group, available, value_key, current) in [
+            (
+                MODE_ID,
+                "Mode",
+                "mode",
+                "modes",
+                "availableModes",
+                "id",
+                "currentModeId",
+            ),
+            (
+                MODEL_ID,
+                "Model",
+                "model",
+                "models",
+                "availableModels",
+                "modelId",
+                "currentModelId",
+            ),
+        ] {
+            let Some(group) = v.get(group).filter(|m| m.is_object()) else {
+                continue;
+            };
+            self.agent.config.retain(|o| o.id != id);
+            if self.agent.config.iter().any(|o| o.category == category) {
+                continue;
+            }
+            let Some(available) = group.get(available).and_then(Value::as_array) else {
+                continue;
+            };
+            let choices: Vec<_> = available
+                .iter()
+                .filter_map(|option| {
+                    let value = option.get(value_key)?.as_str()?;
+                    let name = option.get("name").and_then(Value::as_str).unwrap_or(value);
+                    let desc = option
+                        .get("description")
+                        .and_then(Value::as_str)
+                        .unwrap_or_default();
+                    Some((value.into(), name.into(), desc.into()))
+                })
+                .collect();
+            if !choices.is_empty() {
+                self.agent.config.push(ConfigOpt {
+                    id: id.into(),
+                    name: name.into(),
+                    category: category.into(),
+                    current: group
+                        .get(current)
+                        .and_then(Value::as_str)
+                        .unwrap_or_default()
+                        .into(),
+                    choices,
+                    boolean: false,
+                });
             }
         }
     }
@@ -1192,7 +1272,9 @@ impl Workbench {
             cx.notify();
             return false;
         }
+        let mut boolean = false;
         if let Some(o) = self.agent.config.iter_mut().find(|o| o.id == id) {
+            boolean = o.boolean;
             o.current = value.clone();
         }
         let sent = if let Some(session) = self.agent.session.clone() {
@@ -1206,11 +1288,17 @@ impl Workbench {
                     "session/set_mode",
                     json!({ "sessionId": session, "modeId": value }),
                 )
+            } else if id == MODEL_ID {
+                self.agent_request(
+                    req,
+                    "session/set_model",
+                    json!({ "sessionId": session, "modelId": value }),
+                )
             } else {
                 self.agent_request(
                     req,
                     "session/set_config_option",
-                    json!({ "sessionId": session, "configId": id, "value": value }),
+                    config_option_params(&session, id, &value, boolean),
                 )
             }
         } else {
@@ -1272,6 +1360,7 @@ impl Workbench {
                 category: f.category.into(),
                 current,
                 choices,
+                boolean: false,
             });
         }
         v
@@ -1362,6 +1451,9 @@ impl Workbench {
 
     pub(crate) fn agent_open_options(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.agent.show_options = true;
+        if self.agent.settings_tab == settings_modal::Tab::Config {
+            self.open_provider_form(window, cx);
+        }
         self.agent.menu.open = None;
         self.agent.usage.open = false;
         gpui_kit::base::TextSelection::clear(window, cx);
@@ -1373,6 +1465,7 @@ impl Workbench {
 
     pub(crate) fn agent_close_options(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.agent.show_options = false;
+        self.agent.provider_form = None;
         let h = self.agent.input.focus_handle(cx);
         h.focus(window, cx);
         cx.notify();
@@ -1686,13 +1779,31 @@ impl Workbench {
         self.agent.next_id += 1;
         let id = self.agent.next_id;
         self.agent.pending.insert(id, kind);
-        let ok = self.agent_write(
-            json!({ "jsonrpc": "2.0", "id": id, "method": method, "params": params }),
-        );
+        let ok = self
+            .agent_write(json!({ "jsonrpc": "2.0", "id": id, "method": method, "params": params }));
         if !ok {
             self.agent.pending.remove(&id);
         }
         ok
+    }
+
+    fn agent_config_has_mcp_server(&self, target: &str) -> bool {
+        let id = agent_id();
+        let account_dir = self.agent_account().map(|a| a.dir);
+        for path in mcp_heal::config_paths_for(&id, account_dir.as_deref()) {
+            let Ok(raw) = std::fs::read_to_string(&path) else {
+                continue;
+            };
+            let Ok(v) = serde_json::from_str::<Value>(&raw) else {
+                continue;
+            };
+            if let Some(map) = v.get("mcpServers").and_then(Value::as_object) {
+                if map.keys().any(|k| k.eq_ignore_ascii_case(target)) {
+                    return true;
+                }
+            }
+        }
+        false
     }
 
     fn agent_mcp_servers(&self) -> Value {
@@ -1704,9 +1815,11 @@ impl Workbench {
         )
         .into_iter()
         .collect();
-        if let Some(gf) = crate::gflow::mcp_server_entry(s.agent_gflow_mcp) {
-            list.push(gf);
-        }
+        let has_native_gflow = self.agent_config_has_mcp_server("gflow");
+        list.extend(crate::gflow::mcp_server_entries(
+            s.agent_gflow_mcp,
+            has_native_gflow,
+        ));
         list.retain(|entry| {
             let name = entry
                 .get("name")
@@ -3124,7 +3237,7 @@ impl Workbench {
                 self.agent.active_tier = result
                     .pointer("/_meta/antigravity/tier/name")
                     .and_then(Value::as_str)
-                    .map(String::from);
+                    .and_then(worktree::normalize_tier);
                 self.agent.auth_required = None;
                 if !self.agent.auth_picker_pinned {
                     self.agent.auth_picker_open = false;
@@ -3884,7 +3997,7 @@ impl Workbench {
                         h.children(self.render_agent_opt_badge(cx))
                     })
                     .when(self.agent_width >= 640., |h| {
-                        h.children(self.render_agent_profile_pill(cx))
+                        h.children(self.render_agent_profile_pill(false, cx))
                     })
                     .child(div().flex_1())
                     .child(div().flex_none().child(self.render_agent_tools(cx)))
@@ -4215,7 +4328,11 @@ impl Workbench {
         )
     }
 
-    pub(crate) fn render_agent_profile_pill(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
+    pub(crate) fn render_agent_profile_pill(
+        &self,
+        in_strip: bool,
+        cx: &mut Context<Self>,
+    ) -> Option<AnyElement> {
         let fam = worktree::family(&agent_id())?;
         let id = self.agent_active_identity()?;
         let is_default = self.agent_account().is_none();
@@ -4267,7 +4384,9 @@ impl Workbench {
                 .id("ag-profile-pill")
                 .flex_shrink(1.)
                 .min_w_0()
-                .max_w(theme::u(240.))
+                .overflow_hidden()
+                .when(in_strip, |h| h.max_w_full())
+                .when(!in_strip, |h| h.max_w(theme::u(230.)))
                 .h(theme::u(20.))
                 .px_1p5()
                 .gap_1()
@@ -4300,6 +4419,7 @@ impl Workbench {
                 .child(div().size(px(5.)).flex_none().rounded_full().bg(c(dot_col)))
                 .child(
                     div()
+                        .flex_1()
                         .min_w_0()
                         .truncate()
                         .text_size(theme::u(11.))
@@ -4307,16 +4427,26 @@ impl Workbench {
                         .child(label),
                 )
                 .when_some(id.tier.as_ref(), |h, tier| {
+                    let is_free = tier.eq_ignore_ascii_case("Free Plan");
                     let short_tier = tier.strip_prefix("Google AI ").unwrap_or(tier.as_str());
                     h.child(
                         div()
                             .flex_none()
+                            .whitespace_nowrap()
                             .px_1()
                             .rounded(px(3.))
-                            .bg(c(theme::ACCENT).opacity(0.14))
+                            .when(is_free, |d| {
+                                d.border_1()
+                                    .border_color(c(theme::BORDER_STRONG))
+                                    .bg(c(theme::BG_EDITOR).opacity(0.7))
+                                    .text_color(c(theme::FG_MUTED))
+                            })
+                            .when(!is_free, |d| {
+                                d.bg(c(theme::ACCENT).opacity(0.16))
+                                    .text_color(c(theme::ACCENT_TEXT))
+                            })
                             .text_size(theme::u(9.5))
                             .font_weight(FontWeight::MEDIUM)
-                            .text_color(c(theme::ACCENT_TEXT))
                             .child(short_tier.to_string()),
                     )
                 })
@@ -4325,15 +4455,23 @@ impl Workbench {
     }
 
     fn render_agent_opt_strip(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
-        let wide_header =
-            self.agent_full || (self.settings.agent_right && self.agent_width >= 640.);
+        let panel_w = self.agent_panel_width();
+        let wide_header = if self.agent_full {
+            panel_w >= 720.
+        } else {
+            self.settings.agent_right && self.agent_width >= 640.
+        };
+        let opt_in_header = if self.agent_full {
+            panel_w >= 560.
+        } else {
+            self.settings.agent_right && self.agent_width >= 520.
+        };
         let id = agent_id();
         let has_opt = crate::acp::locate(&id).is_some() && opt::is_optimized(&id);
         let pill = (!wide_header)
-            .then(|| self.render_agent_profile_pill(cx))
+            .then(|| self.render_agent_profile_pill(true, cx))
             .flatten();
-        let show_opt_in_strip = has_opt
-            && !(self.agent_full || (self.settings.agent_right && self.agent_width >= 520.));
+        let show_opt_in_strip = has_opt && !opt_in_header && panel_w >= 260.;
         if !show_opt_in_strip && pill.is_none() {
             return None;
         }
@@ -4342,9 +4480,10 @@ impl Workbench {
             .relative()
             .flex_none()
             .w_full()
-            .h(theme::u(24.))
+            .min_w_0()
+            .h(theme::u(26.))
             .px_2()
-            .gap_2()
+            .gap_1p5()
             .items_center()
             .justify_between()
             .overflow_hidden()
@@ -4358,7 +4497,15 @@ impl Workbench {
             strip = strip.bg(c(theme::BG_ELEVATED).opacity(0.32));
         }
         if let Some(p) = pill {
-            strip = strip.child(div().flex_1().min_w_0().flex().items_center().child(p));
+            strip = strip.child(
+                div()
+                    .flex_1()
+                    .min_w_0()
+                    .overflow_hidden()
+                    .flex()
+                    .items_center()
+                    .child(p),
+            );
         }
         if show_opt_in_strip {
             if let Some(badge) = self.render_agent_opt_badge(cx) {
@@ -4405,6 +4552,7 @@ impl Workbench {
                 gpui_kit::transparent_black()
             })
             .cursor_pointer()
+            .whitespace_nowrap()
             .text_xs()
             .text_color(c(if on { theme::FG_STRONG } else { theme::FG_DIM }))
             .hover(|s| {
@@ -7141,18 +7289,13 @@ impl Workbench {
 
         if is_secondary {
             card = card.child(
-                h_flex()
-                    .pt_0p5()
-                    .justify_end()
-                    .child(
-                        Button::new("ag-auth-def")
-                            .label(tr("Use default account"))
-                            .xsmall()
-                            .ghost()
-                            .on_click(
-                                cx.listener(|this, _, _, cx| this.agent_use_account(None, cx)),
-                            ),
-                    ),
+                h_flex().pt_0p5().justify_end().child(
+                    Button::new("ag-auth-def")
+                        .label(tr("Use default account"))
+                        .xsmall()
+                        .ghost()
+                        .on_click(cx.listener(|this, _, _, cx| this.agent_use_account(None, cx))),
+                ),
             );
         }
 
@@ -9607,8 +9750,26 @@ mod tests {
     }
 
     #[test]
+    fn parses_boolean_config_and_sends_typed_value() {
+        let option = super::ConfigOpt::from_acp(&serde_json::json!({
+            "id": "brave_mode", "type": "boolean", "currentValue": false
+        }))
+        .unwrap();
+        assert!(option.boolean);
+        assert_eq!(option.name, "brave_mode");
+        assert_eq!(
+            super::config_option_params("s", &option.id, "true", option.boolean),
+            serde_json::json!({"sessionId":"s","configId":"brave_mode","type":"boolean","value":true})
+        );
+        assert_eq!(
+            super::config_option_params("s", "model", "true", false)["value"],
+            "true"
+        );
+    }
+
+    #[test]
     fn parses_model_specific_effort_and_grouped_reasoning_choices() {
-        let gemini = super::ConfigOpt::select(&serde_json::json!({
+        let gemini = super::ConfigOpt::from_acp(&serde_json::json!({
             "id": "effort", "category": "thought_level", "currentValue": "default",
             "options": [{"value": "none", "name": "None"}, {"value": "max", "name": "Max"},
                         {"value": "default", "name": "Default"}]
@@ -9618,7 +9779,7 @@ mod tests {
         assert_eq!(gemini.choices.len(), 3);
         assert!(!gemini.choices.iter().any(|choice| choice.0 == "medium"));
 
-        let external = super::ConfigOpt::select(&serde_json::json!({
+        let external = super::ConfigOpt::from_acp(&serde_json::json!({
             "id": "reasoningEffort", "type": "select", "currentValue": "high",
             "options": [{"group": "Reasoning", "options": [
                 {"value": "low", "name": "Low"}, {"value": "high", "description": "Think longer"}

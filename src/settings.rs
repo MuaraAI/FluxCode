@@ -48,7 +48,8 @@ const SETTINGS_REV: u32 = 3;
 fn deserialize_scene<'de, D: serde::Deserializer<'de>>(de: D) -> Result<String, D::Error> {
     let id = String::deserialize(de)?;
     match id.as_str() {
-        "ocean" | "space" => Ok(Scene::DEFAULT.id().into()),
+        "sky" | "ocean" | "river" | "beach" | "mountains" | "anime" | "aurora" | "rain"
+        | "snow" | "desert" | "forest" | "space" => Ok(Scene::DEFAULT.id().into()),
         _ => Ok(id),
     }
 }
@@ -58,7 +59,7 @@ fn default_true() -> bool {
 }
 
 fn default_flow_browser() -> String {
-    "default".into()
+    "auto".into()
 }
 
 #[derive(Serialize, Deserialize, Clone)]
@@ -88,9 +89,6 @@ pub struct Settings {
     pub resume_at_reset: bool,
     #[serde(deserialize_with = "deserialize_scene")]
     pub bg_scene: String,
-    #[serde(deserialize_with = "deserialize_scene")]
-    pub bg_scene_before_sky: String,
-    pub bg_motion: bool,
     pub agent_follow_edits: bool,
     pub agent_accounts: Vec<crate::agent::worktree::Account>,
     pub agent_account: std::collections::HashMap<String, String>,
@@ -160,8 +158,6 @@ impl Default for Settings {
             saver_compact_at: 70,
             resume_at_reset: false,
             bg_scene: Scene::DEFAULT.id().into(),
-            bg_scene_before_sky: String::new(),
-            bg_motion: false,
             agent_follow_edits: true,
             agent_accounts: Vec::new(),
             agent_account: Default::default(),
@@ -281,7 +277,7 @@ impl Settings {
     pub fn apply_backdrop(&self) {
         crate::theme::set(&self.theme, self.backdrop_visibility());
         crate::theme::set_glass(self.glass);
-        crate::scene::set(self.scene(), self.bg_motion);
+        crate::scene::set(self.scene());
         crate::theme::set_scene_backdrop(self.scene().is_some());
         let _ = crate::ext::vsx_icons::set_active(&self.icon_theme);
     }
@@ -296,8 +292,6 @@ impl Settings {
         self.bg_visibility = def.bg_visibility;
         self.glass = def.glass;
         self.bg_scene = def.bg_scene;
-        self.bg_scene_before_sky = def.bg_scene_before_sky;
-        self.bg_motion = def.bg_motion;
     }
 
     pub fn reset_editor(&mut self) {
@@ -393,8 +387,6 @@ const SETTINGS_SCROLL_KEY: u64 = 0x5E77_1A65;
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct ThemeSnapshot {
     pub theme: String,
-    pub bg_scene: String,
-    pub bg_scene_before_sky: String,
 }
 
 fn step_theme_sel(cur: usize, len: usize, delta: isize) -> usize {
@@ -402,16 +394,6 @@ fn step_theme_sel(cur: usize, len: usize, delta: isize) -> usize {
         return 0;
     }
     (cur as isize + delta).rem_euclid(len as isize) as usize
-}
-
-fn scene_grid_cols(content_w: f32) -> usize {
-    if content_w >= 490. {
-        3
-    } else if content_w >= 290. {
-        2
-    } else {
-        1
-    }
 }
 
 fn matches_query(query: &str, haystack: &[&str]) -> bool {
@@ -542,7 +524,6 @@ impl SettingsSection {
                     || s.bg_visibility != def.bg_visibility
                     || s.glass != def.glass
                     || s.bg_scene != def.bg_scene
-                    || s.bg_motion != def.bg_motion
             }
             SettingsSection::Editor => {
                 s.font_size != def.font_size
@@ -823,24 +804,12 @@ fn settings_stepper(
 }
 
 fn scene_cards(content_w: f32, current: &str, cx: &mut Context<Workbench>) -> AnyElement {
-    let cols = scene_grid_cols(content_w / theme::scale());
-    let [featured, alternatives @ ..] = Scene::ALL;
-    v_flex()
-        .w_full()
-        .gap_2p5()
-        .child(scene_card(
-            featured,
-            current,
-            if cols == 1 { 116. } else { 156. },
-            cx,
-        ))
-        .children(alternatives.chunks(cols).map(|row| {
-            h_flex()
-                .gap_2p5()
-                .w_full()
-                .children(row.iter().map(|&scene| scene_card(scene, current, 82., cx)))
-        }))
-        .into_any_element()
+    let preview_height = if content_w / theme::scale() < 290. {
+        128.
+    } else {
+        172.
+    };
+    scene_card(Scene::DEFAULT, current, preview_height, cx).into_any_element()
 }
 
 fn scene_card(
@@ -851,15 +820,13 @@ fn scene_card(
 ) -> Stateful<Div> {
     let label = tr(scene.label());
     let selected = current == scene.id();
-    let featured = scene == Scene::DEFAULT;
     let select = move |this: &mut Workbench, w: &mut Window, cx: &mut Context<Workbench>| {
         this.settings.bg_scene = scene.id().into();
         this.apply_appearance(w, cx);
     };
     v_flex()
         .id(SharedString::from(format!("sc-{}", scene.id())))
-        .when(featured, |card| card.w_full())
-        .when(!featured, |card| card.flex_1())
+        .w_full()
         .min_w_0()
         .rounded(theme::u(8.))
         .overflow_hidden()
@@ -901,15 +868,14 @@ fn scene_card(
                 .h(theme::u(preview_height))
                 .w_full()
                 .overflow_hidden()
-                .child(crate::scene::preview(scene, 12.)),
+                .child(crate::scene::preview(scene)),
         )
         .child(
             h_flex()
-                .min_h(theme::u(if featured { 42. } else { 32. }))
+                .min_h(theme::u(42.))
                 .px_2p5()
                 .gap_2()
-                .when(featured, |h| h.text_size(theme::u(15.)))
-                .when(!featured, |h| h.text_xs())
+                .text_size(theme::u(14.))
                 .text_color(c(theme::FG_STRONG))
                 .child(
                     div()
@@ -918,14 +884,12 @@ fn scene_card(
                         .font_weight(FontWeight::MEDIUM)
                         .child(label),
                 )
-                .when(featured, |h| {
-                    h.child(
-                        div()
-                            .text_xs()
-                            .text_color(c(theme::FG_MUTED))
-                            .child(tr("Default")),
-                    )
-                })
+                .child(
+                    div()
+                        .text_xs()
+                        .text_color(c(theme::FG_MUTED))
+                        .child(tr("Default")),
+                )
                 .child(div().flex_1())
                 .when(selected, |h| {
                     h.child(
@@ -1034,38 +998,6 @@ impl Workbench {
         cx.notify();
     }
 
-    pub(crate) fn toggle_bg_motion(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        use crate::motion_check::{self, Check};
-        self.settings.bg_motion = !self.settings.bg_motion;
-        self.apply_appearance(window, cx);
-        if !self.settings.bg_motion {
-            self.motion_check = None;
-            return cx.notify();
-        }
-        self.motion_check = Some(Check::Running);
-        cx.notify();
-        cx.spawn(async move |this, cx| {
-            cx.background_executor().timer(motion_check::SETTLE).await;
-            let start = motion_check::cpu_seconds();
-            cx.background_executor().timer(motion_check::MEASURE).await;
-            let pct = match (start, motion_check::cpu_seconds()) {
-                (Some(a), Some(b)) => {
-                    Some(((b - a) / motion_check::MEASURE.as_secs_f64() * 100.) as f32)
-                }
-                _ => None,
-            };
-            let specs = cx.background_spawn(async { motion_check::specs() }).await;
-            _ = this.update(cx, |this, cx| {
-                if this.settings.bg_motion && matches!(this.motion_check, Some(Check::Running)) {
-                    let (level, text) = motion_check::verdict(pct, specs);
-                    this.motion_check = Some(Check::Done(level, text));
-                    cx.notify();
-                }
-            });
-        })
-        .detach();
-    }
-
     pub(crate) fn committed_theme_id(&self) -> &str {
         self.theme_preview_origin
             .as_ref()
@@ -1073,30 +1005,10 @@ impl Workbench {
             .unwrap_or(self.settings.theme.as_str())
     }
 
-    fn apply_sky_scene_rule(&mut self, old_id: &str, new_id: &str) {
-        let sky = crate::scene::Scene::Sky.id();
-        if new_id == "flux-sky"
-            && old_id != new_id
-            && self.settings.bg_image.is_none()
-            && self.settings.bg_scene != sky
-        {
-            self.settings.bg_scene_before_sky =
-                std::mem::replace(&mut self.settings.bg_scene, sky.into());
-        } else if new_id != "flux-sky"
-            && old_id == "flux-sky"
-            && self.settings.bg_scene == sky
-            && !self.settings.bg_scene_before_sky.is_empty()
-        {
-            self.settings.bg_scene = std::mem::take(&mut self.settings.bg_scene_before_sky);
-        }
-    }
-
     pub(crate) fn begin_theme_preview(&mut self) {
         if self.theme_preview_origin.is_none() {
             self.theme_preview_origin = Some(ThemeSnapshot {
                 theme: self.settings.theme.clone(),
-                bg_scene: self.settings.bg_scene.clone(),
-                bg_scene_before_sky: self.settings.bg_scene_before_sky.clone(),
             });
         }
         let current = theme::palette().id;
@@ -1117,7 +1029,6 @@ impl Workbench {
         }
         let snap = theme::snapshot_live();
         self.settings.theme = id.into();
-        self.apply_sky_scene_rule(old.id, id);
         self.settings.apply_backdrop();
         if !cx.reduce_motion() {
             theme::fade_from_snapshot(snap, theme::HOVER_FADE, true);
@@ -1132,13 +1043,11 @@ impl Workbench {
         let Some(orig) = self.theme_preview_origin.take() else {
             return;
         };
-        if self.settings.theme == orig.theme && self.settings.bg_scene == orig.bg_scene {
+        if self.settings.theme == orig.theme {
             return;
         }
         let snap = theme::snapshot_live();
         self.settings.theme = orig.theme;
-        self.settings.bg_scene = orig.bg_scene;
-        self.settings.bg_scene_before_sky = orig.bg_scene_before_sky;
         self.settings.apply_backdrop();
         if !cx.reduce_motion() {
             theme::fade_from_snapshot(snap, theme::HOVER_FADE, true);
@@ -1166,7 +1075,6 @@ impl Workbench {
         let old = theme::palette();
         let snap = theme::snapshot_live();
         self.settings.theme = id.into();
-        self.apply_sky_scene_rule(old.id, id);
         if old.id != id && !cx.reduce_motion() {
             theme::fade_from_snapshot(snap, theme::FADE, false);
             start_theme_fade(cx.entity().downgrade(), window, cx);
@@ -1796,7 +1704,6 @@ impl Workbench {
                     .ghost()
                     .on_click(cx.listener(|this, _, w, cx| {
                         this.settings.reset_appearance();
-                        this.motion_check = None;
                         crate::i18n::set(&this.settings.language);
                         this.apply_language(w, cx);
                         this.apply_appearance(w, cx);
@@ -2660,9 +2567,9 @@ impl Workbench {
             }))
             .into_any_element();
         let scene_desc: SharedString = if s.background().is_some() {
-            tr("Your background image shows instead. Remove it to see the scene.").into()
+            tr("Your background image shows instead. Remove it to see the built-in wallpaper.").into()
         } else {
-            tr("Choose a scene for your workspace. The previews use your current theme's colors.").into()
+            tr("Halftone screentone wallpaper that adapts to light and dark themes.").into()
         };
         let mut out = vec![
             SettingEntry::inline(
@@ -2684,30 +2591,23 @@ impl Workbench {
                 }),
             ),
             SettingEntry::inline(
-                "Backdrop & scenes",
+                "Wallpaper",
                 "Background image",
                 if bg_state.1 { bg_state.0.clone() } else { crate::trf!("A picture of your own behind the panels. Stays on your PC. Current: {0}"; 0 => bg_state.0).into() },
                 "wallpaper photo image background",
                 bg_controls,
             ),
             SettingEntry::inline(
-                "Backdrop & scenes",
-                "Animated background",
+                "Wallpaper",
+                "Built-in wallpaper",
                 scene_desc,
-                "scene wallpaper clouds mountains aurora forest lake beach dunes city rain snow",
+                "wallpaper screentone halftone backdrop background",
                 none_btn,
-            ),
-            SettingEntry::inline(
-                "Backdrop & scenes",
-                "Background animation",
-                tr("Off by default: the scene stands still and costs nothing while you work. On, it moves smoothly at up to 60 frames per second (pauses in the background and respects Windows Reduce Motion). Turning it on checks what your PC can take.").into(),
-                "motion 60fps animation cpu reduce motion",
-                settings_switch("sc-anim", "Background animation", s.bg_motion, cx, |this, w, cx| this.toggle_bg_motion(w, cx)),
             ),
         ];
         if s.backdrop_visibility().is_some() {
             out.push(SettingEntry::inline(
-                "Backdrop & scenes",
+                "Wallpaper",
                 "Background visibility",
                 vis_desc,
                 "opacity visibility soft balanced strong",
@@ -2800,32 +2700,26 @@ impl Workbench {
         match section {
             SettingsSection::Appearance => {
                 let mut entries = self.appearance_entries(s, compact, cx);
-                let idx_scene = entries
+                let idx_wallpaper = entries
                     .iter()
-                    .position(|e| e.title == "Animated background")
+                    .position(|e| e.group == "Wallpaper")
                     .unwrap_or(entries.len());
                 let display_rows: Vec<AnyElement> = entries
-                    .drain(..idx_scene)
+                    .drain(..idx_wallpaper)
                     .map(|e| e.render(compact))
                     .collect();
-                let mut scene_rows: Vec<AnyElement> = Vec::new();
+                let mut wallpaper_rows: Vec<AnyElement> = Vec::new();
                 for e in entries {
-                    let is_scene = e.title == "Animated background";
-                    let is_motion = e.title == "Background animation";
-                    scene_rows.push(e.render(compact));
-                    if is_scene {
-                        scene_rows.push(
+                    let is_builtin = e.title == "Built-in wallpaper";
+                    wallpaper_rows.push(e.render(compact));
+                    if is_builtin {
+                        wallpaper_rows.push(
                             div()
                                 .px_4()
                                 .pb_4()
                                 .child(scene_cards(content_w, &s.bg_scene, cx))
                                 .into_any_element(),
                         );
-                    }
-                    if is_motion {
-                        if let Some(banner) = self.render_motion_banner(cx) {
-                            scene_rows.push(banner);
-                        }
                     }
                 }
                 v_flex()
@@ -2839,7 +2733,7 @@ impl Workbench {
                         ],
                     ))
                     .child(settings_group("Display & language", display_rows))
-                    .child(settings_group("Backdrop & scenes", scene_rows))
+                    .child(settings_group("Wallpaper", wallpaper_rows))
                     .into_any_element()
             }
             SettingsSection::Editor | SettingsSection::Agents => {
@@ -2878,47 +2772,6 @@ impl Workbench {
             .gap_5()
             .children(groups.into_iter().map(|(g, rows)| settings_group(g, rows)))
             .into_any_element()
-    }
-
-    fn render_motion_banner(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
-        let check = self.motion_check.as_ref()?;
-        use crate::motion_check::{Check, Level};
-        let (tok, text): (theme::Tok, SharedString) = match check {
-            Check::Running => (theme::FG_MUTED, tr("Checking what your PC can take: watching FluxCode's CPU use for a few seconds…").into()),
-            Check::Done(Level::Light, t) => (theme::GREEN, t.clone().into()),
-            Check::Done(Level::Fine, t) => (theme::WARN, t.clone().into()),
-            Check::Done(Level::Heavy, t) => (theme::DANGER, t.clone().into()),
-        };
-        let heavy = matches!(check, Check::Done(Level::Heavy, _));
-        Some(
-            h_flex()
-                .px_4()
-                .pb_3()
-                .gap_3()
-                .items_center()
-                .child(div().flex_none().size(px(7.)).rounded_full().bg(c(tok)))
-                .child(
-                    div()
-                        .flex_1()
-                        .min_w_0()
-                        .text_xs()
-                        .text_color(c(tok))
-                        .child(text),
-                )
-                .when(heavy, |h| {
-                    h.child(
-                        Button::new("sc-anim-off")
-                            .label(tr("Turn it off"))
-                            .xsmall()
-                            .on_click(cx.listener(|this, _, w, cx| {
-                                if this.settings.bg_motion {
-                                    this.toggle_bg_motion(w, cx);
-                                }
-                            })),
-                    )
-                })
-                .into_any_element(),
-        )
     }
 
     fn render_shortcuts_card(&self, filter: Option<&str>) -> AnyElement {
@@ -3655,7 +3508,7 @@ fn install_progress(animate: bool) -> AnyElement {
 
 #[cfg(test)]
 mod tests {
-    use super::{matches_query, scene_grid_cols, step_theme_sel, Settings};
+    use super::{matches_query, step_theme_sel, Settings};
 
     #[test]
     #[cfg(feature = "embedded-preview")]
@@ -3668,32 +3521,32 @@ mod tests {
     }
 
     #[test]
-    fn wallpaper_gallery_reflows_at_card_width_thresholds() {
-        assert_eq!(scene_grid_cols(289.), 1);
-        assert_eq!(scene_grid_cols(290.), 2);
-        assert_eq!(scene_grid_cols(489.), 2);
-        assert_eq!(scene_grid_cols(490.), 3);
-    }
-
-    #[test]
-    fn saved_wallpapers_replace_only_retired_scenes() {
+    fn saved_wallpapers_migrate_retired_scenes_to_screentone() {
         for (saved, expected) in [
-            ("ocean", "mountains"),
-            ("space", "mountains"),
+            ("sky", "screentone"),
+            ("ocean", "screentone"),
+            ("river", "screentone"),
+            ("beach", "screentone"),
+            ("mountains", "screentone"),
+            ("anime", "screentone"),
+            ("aurora", "screentone"),
+            ("rain", "screentone"),
+            ("snow", "screentone"),
+            ("desert", "screentone"),
+            ("forest", "screentone"),
+            ("space", "screentone"),
+            ("screentone", "screentone"),
             ("none", "none"),
-            ("rain", "rain"),
             ("", ""),
         ] {
             let s: Settings = serde_json::from_value(serde_json::json!({
-                "bg_scene": saved, "bg_scene_before_sky": saved
+                "bg_scene": saved, "bg_motion": true
             }))
             .unwrap();
             assert_eq!(s.bg_scene, expected);
-            assert_eq!(s.bg_scene_before_sky, expected);
         }
         let s: Settings = serde_json::from_str("{}").unwrap();
-        assert_eq!(s.scene(), Some(crate::scene::Scene::Mountains));
-        assert!(s.bg_scene_before_sky.is_empty());
+        assert_eq!(s.scene(), Some(crate::scene::Scene::Screentone));
     }
 
     #[test]
@@ -3738,14 +3591,14 @@ mod tests {
         let mut s = Settings::default();
         s.theme = "flux-sky".into();
         s.glass = false;
-        s.bg_motion = true;
+        s.bg_scene = "none".into();
         s.font_size = 20.;
         s.copilot = false;
 
         s.reset_appearance();
         assert_eq!(s.theme, Settings::default().theme);
         assert!(s.glass);
-        assert!(!s.bg_motion);
+        assert_eq!(s.bg_scene, "screentone");
         assert_eq!(s.font_size, 20.);
 
         s.reset_editor();
