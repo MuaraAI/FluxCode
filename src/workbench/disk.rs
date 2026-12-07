@@ -119,10 +119,6 @@ impl Workbench {
         cx.notify();
     }
 
-    fn agent_is_replaying(&self, path: &Path) -> bool {
-        self.agent.replay.as_ref().is_some_and(|(p, _)| p == path)
-    }
-
     pub(super) fn check_open_files(&mut self, verify_contents: bool, window: &mut Window, cx: &mut Context<Self>) {
         for ix in 0..self.docs.len() {
             self.check_external_file(ix, verify_contents, window, cx);
@@ -131,7 +127,7 @@ impl Workbench {
 
     pub(crate) fn check_external_file(&mut self, ix: usize, verify_contents: bool, window: &mut Window, cx: &mut Context<Self>) {
         let doc = &self.docs[ix];
-        if doc.dirty || self.agent_is_replaying(&doc.path) {
+        if doc.dirty {
             return;
         }
         let (Some(editor), Some(disk)) = (&doc.editor, &doc.disk) else { return };
@@ -150,11 +146,10 @@ impl Workbench {
                 let Some(ix) = this.docs.iter().position(|d| {
                     d.path == path && d.editor.as_ref().is_some_and(|ed| ed.entity_id() == editor_id)
                 }) else { return };
-                let replaying = this.agent_is_replaying(&path);
                 let d = &mut this.docs[ix];
                 let Some(disk) = d.disk.as_mut() else { return };
                 disk.check = None;
-                if d.dirty || d.gen != gen || replaying {
+                if d.dirty || d.gen != gen {
                     return;
                 }
                 let Some((version, prep)) = change else { return };
