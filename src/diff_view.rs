@@ -419,7 +419,9 @@ impl Workbench {
         cx.spawn_in(window, async move |this, cx| {
             let (spec, prepared) = cx
                 .background_spawn(async move {
-                    let after = std::fs::read_to_string(&path).unwrap_or_default();
+                    let after = crate::core::read_text(&path)
+                        .map(|f| f.text)
+                        .unwrap_or_default();
                     let patch = crate::diff::unified(&rel, before.as_deref().unwrap_or(""), &after);
                     let lang_hint = {
                         let (l, _) = files::language_for(&path, "");
