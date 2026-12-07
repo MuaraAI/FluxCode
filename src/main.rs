@@ -38,6 +38,7 @@ mod quick;
 mod remote;
 mod scene;
 mod scm;
+mod scm_editor;
 mod scm_git;
 mod scm_graph;
 mod scm_incoming;
@@ -155,7 +156,7 @@ fn main() {
             ..TitleBar::window_options()
         };
         if let Some(t) = options.titlebar.as_mut() {
-            t.title = Some(format!("FluxCode Development ({})", update::BUILD).into());
+            t.title = Some(format!("FluxCode ({})", update::BUILD).into());
         }
         boot::mark("open window");
         #[cfg(target_os = "macos")]

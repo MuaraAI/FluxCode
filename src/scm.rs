@@ -238,7 +238,9 @@ pub struct Scm {
     pub message: Entity<InputState>,
     pub msg_non_empty: bool,
     pub workspace_generation: u64,
-    refreshing: bool,
+    pub(crate) diff_request_seq: u64,
+    pub(crate) diff_requests: HashMap<PathBuf, u64>,
+    pub(crate) refreshing: bool,
     again: bool,
     show_changes_view: bool,
     show_tree: bool,
@@ -317,6 +319,8 @@ impl Scm {
                 message,
                 msg_non_empty: false,
                 workspace_generation: 0,
+                diff_request_seq: 0,
+                diff_requests: HashMap::new(),
                 refreshing: false,
                 again: false,
                 show_changes_view: true,
@@ -446,6 +450,7 @@ impl Workbench {
     pub(crate) fn scm_reset_workspace(&mut self) {
         let s = &mut self.scm;
         s.workspace_generation = s.workspace_generation.wrapping_add(1);
+        s.diff_requests.clear();
         s.repo = None;
         s.status = RepoStatus::default();
         s.log.clear();
@@ -494,8 +499,16 @@ impl Workbench {
         let with_log = self.scm.show_graph;
         let wsl = self.wsl.clone();
         cx.spawn(async move |this, cx| {
-            let snap = cx
-                .background_spawn(async move { snapshot(&root, with_log, wsl.as_ref()) })
+            let (snap, graph) = cx
+                .background_spawn(async move {
+                    let snap = snapshot(&root, with_log, wsl.as_ref());
+                    let graph = snap
+                        .as_ref()
+                        .ok()
+                        .and_then(|snap| snap.log.as_deref())
+                        .map(crate::scm_graph::compute_graph);
+                    (snap, graph)
+                })
                 .await;
             _ = this.update(cx, |this, cx| {
                 if this.scm.workspace_generation != generation {
@@ -555,10 +568,14 @@ impl Workbench {
                     s.commit_files.clear();
                     s.confirm_discard = None;
                 }
-                s.repo = snap.repo;
+                s.repo = snap.repo.clone();
+                if s.repo.is_none() {
+                    this.scm_editor.clear_git_dirs();
+                }
+                let s = &mut this.scm;
                 s.status = snap.status;
                 if let Some(log) = snap.log {
-                    s.graph = crate::scm_graph::compute_graph(&log);
+                    s.graph = graph.unwrap_or_default();
                     s.log = log;
                 }
                 let (incoming, head) = snap.incoming;
@@ -576,6 +593,8 @@ impl Workbench {
                     s.again = false;
                     this.scm_refresh(cx);
                 }
+                this.invalidate_scm_editor_diffs(cx);
+                this.sync_scm_editor_watches(cx);
                 cx.notify();
             });
         })

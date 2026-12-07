@@ -170,6 +170,10 @@ actions!(
         ShowWizTree,
         NavBack,
         NavForward,
+        PrevScmHunk,
+        NextScmHunk,
+        ToggleScmHunkPreview,
+        CloseScmHunkPreview,
         FocusMenuBar,
         MenuMnemonicF,
         MenuMnemonicE,
@@ -328,6 +332,10 @@ pub fn bind_keys(cx: &mut App) {
         KeyBinding::new("ctrl-pageup", PrevTab, None),
         KeyBinding::new("ctrl-pagedown", NextTab, None),
         KeyBinding::new("alt-z", ToggleWordWrap, None),
+        KeyBinding::new("shift-f7", PrevScmHunk, None),
+        KeyBinding::new("f7", NextScmHunk, None),
+        KeyBinding::new("alt-f7", ToggleScmHunkPreview, None),
+        KeyBinding::new("escape", CloseScmHunkPreview, Some("ScmHunkPreview")),
         KeyBinding::new(mod_key!("="), ZoomIn, None),
         KeyBinding::new(mod_key!("shift-="), ZoomIn, None),
         KeyBinding::new(mod_key!("-"), ZoomOut, None),
@@ -662,6 +670,10 @@ pub(crate) struct Doc {
     pub warn_count: usize,
     pub diag_ranges: Option<gpui_kit::component::input::RangeDecorationCollection>,
     pub diag_ruler: Option<gpui_kit::component::input::OverviewRulerDecorationCollection>,
+    pub scm_gutter: Option<gpui_kit::component::input::GutterDecorationCollection>,
+    pub scm_diff: Option<crate::scm_editor::Snapshot>,
+    pub scm_preview: Option<usize>,
+    pub scm_error: Option<SharedString>,
     pub runnable_runtime: Option<&'static str>,
     pub disk: Option<DiskFile>,
 }
@@ -709,6 +721,10 @@ impl Doc {
             warn_count: 0,
             diag_ranges: None,
             diag_ruler: None,
+            scm_gutter: None,
+            scm_diff: None,
+            scm_preview: None,
+            scm_error: None,
             runnable_runtime: None,
             disk: None,
         }
@@ -870,6 +886,7 @@ pub struct Workbench {
     pub(crate) python_version: Option<SharedString>,
     pub(crate) agent: crate::agent::AgentState,
     pub(crate) scm: crate::scm::Scm,
+    pub(crate) scm_editor: crate::scm_editor::ScmEditorState,
     pub(crate) ext: crate::ext::Ext,
     pub(crate) ext_containers: Vec<String>,
     pub(crate) ext_host: crate::ext::host::ExtHostState,
@@ -1140,6 +1157,8 @@ impl Workbench {
             let active = window.is_window_active();
             if active && !recent {
                 this.scm_refresh(cx);
+            } else if active && this.scm_editor_is_watch_degraded() {
+                this.invalidate_scm_editor_diffs(cx);
             }
             if active {
                 this.check_open_files(true, window, cx);
@@ -1280,6 +1299,7 @@ impl Workbench {
             python_version: None,
             agent,
             scm,
+            scm_editor: Default::default(),
             ext,
             ext_containers: Vec::new(),
             ext_host,
@@ -1334,7 +1354,7 @@ impl Workbench {
                 &mut this.settings.last_build,
                 crate::update::BUILD.to_string(),
             );
-            if crate::whatsnew::build_date(&before).is_some() {
+            if crate::update::is_release_tag(&before) {
                 this.whats_new = Some(crate::whatsnew::Page::after_update(&before));
             } else if before.is_empty() && crate::settings::existed_before_start() {
                 this.whats_new = Some(crate::whatsnew::Page::after_update(""));
@@ -1471,6 +1491,7 @@ impl Workbench {
     pub(crate) fn open_folder(&mut self, root: PathBuf, cx: &mut Context<Self>) {
         if self.root.as_ref() != Some(&root) {
             self.scm_reset_workspace();
+            self.reset_scm_editor_workspace(cx);
         }
         self.menubar.recent.push_folder(root.clone());
         self.root = Some(root.clone());
@@ -1741,7 +1762,7 @@ impl Workbench {
                 .soft_wrap(wrap)
                 .default_value(text)
         });
-        let (diag_ranges, diag_ruler) = editor.update(cx, |e, cx| {
+        let (diag_ranges, diag_ruler, scm_gutter) = editor.update(cx, |e, cx| {
             opts.apply(e, window, cx);
             if complex || read_only {
                 e.set_folding(false, window, cx);
@@ -1749,6 +1770,7 @@ impl Workbench {
             (
                 e.create_range_decorations_collection(Vec::new(), cx),
                 e.create_overview_ruler_decorations_collection(Vec::new(), cx),
+                e.create_gutter_decorations_collection(Vec::new(), cx),
             )
         });
         if read_only {
@@ -1759,11 +1781,11 @@ impl Workbench {
         let sub = cx.subscribe(&editor, |this, editor, ev: &InputEvent, cx| {
             if matches!(ev, InputEvent::Change) {
                 let auto = this.settings.auto_save;
-                if let Some(d) = this
+                let doc_ix = this
                     .docs
-                    .iter_mut()
-                    .find(|d| d.editor.as_ref() == Some(&editor) && !d.read_only)
-                {
+                    .iter()
+                    .position(|d| d.editor.as_ref() == Some(&editor) && !d.read_only);
+                if let Some(d) = doc_ix.and_then(|ix| this.docs.get_mut(ix)) {
                     d.dirty = true;
                     d.gen += 1;
                     let gen = d.gen;
@@ -1799,6 +1821,9 @@ impl Workbench {
                         .detach();
                     }
                 }
+                if let Some(ix) = doc_ix {
+                    this.schedule_scm_editor_diff(ix, cx);
+                }
                 cx.notify();
             }
         });
@@ -1831,7 +1856,11 @@ impl Workbench {
                     if let Some(v) = this
                         .docs
                         .iter_mut()
-                        .find(|d| d.editor.as_ref().is_some_and(|ed| ed.entity_id() == editor_id))
+                        .find(|d| {
+                            d.editor
+                                .as_ref()
+                                .is_some_and(|ed| ed.entity_id() == editor_id)
+                        })
                         .and_then(|d| d.flux.as_mut())
                         .filter(|v| v.pending)
                     {
@@ -1849,6 +1878,7 @@ impl Workbench {
             flux,
             diag_ranges,
             diag_ruler,
+            scm_gutter,
         }
     }
 
@@ -1927,6 +1957,10 @@ impl Workbench {
             warn_count: 0,
             diag_ranges: Some(built.diag_ranges),
             diag_ruler: Some(built.diag_ruler),
+            scm_gutter: Some(built.scm_gutter),
+            scm_diff: None,
+            scm_preview: None,
+            scm_error: None,
             runnable_runtime: None,
             disk: Some(DiskFile::new(prep.version)),
         });
@@ -2015,15 +2049,24 @@ impl Workbench {
         cx: &mut Context<Self>,
     ) {
         let doc = &self.docs[ix];
-        let focus_editor = self.active == Some(ix) && doc.editor.as_ref().is_none_or(|ed| {
-            ed.focus_handle(cx).is_focused(window) || doc.diff.as_ref().and_then(|d| d.state.as_ref())
-                .is_some_and(|state| state.focus_handle(cx).is_focused(window))
-        });
+        let focus_editor = self.active == Some(ix)
+            && doc.editor.as_ref().is_none_or(|ed| {
+                ed.focus_handle(cx).is_focused(window)
+                    || doc
+                        .diff
+                        .as_ref()
+                        .and_then(|d| d.state.as_ref())
+                        .is_some_and(|state| state.focus_handle(cx).is_focused(window))
+            });
         let (start, end, reversed, scroll) = if let Some(ed) = &doc.editor {
             let state = ed.read(cx);
             let range = state.selected_range();
-            (state.text().offset_to_position(range.start), state.text().offset_to_position(range.end),
-             state.is_selection_reversed(), state.scroll_offset())
+            (
+                state.text().offset_to_position(range.start),
+                state.text().offset_to_position(range.end),
+                state.is_selection_reversed(),
+                state.scroll_offset(),
+            )
         } else {
             (doc.saved_cursor, doc.saved_cursor, false, doc.saved_scroll)
         };
@@ -2063,9 +2106,13 @@ impl Workbench {
         d.complex = prep.complex;
         d.diag_ranges = Some(built.diag_ranges);
         d.diag_ruler = Some(built.diag_ruler);
+        d.scm_gutter = Some(built.scm_gutter);
         let doc_text = d.text(cx);
         self.refresh_doc_runnability_with(ix, &doc_text);
         self.apply_problems_to(ix, cx);
+        if self.active == Some(ix) {
+            self.schedule_scm_editor_diff(ix, cx);
+        }
         if focus_editor {
             let d = &self.docs[ix];
             let handle = if let Some(st) = d
@@ -2135,6 +2182,10 @@ impl Workbench {
             self.docs[ix].flux = None;
             self.docs[ix].diag_ranges = None;
             self.docs[ix].diag_ruler = None;
+            self.docs[ix].scm_gutter = None;
+            self.docs[ix].scm_diff = None;
+            self.docs[ix].scm_preview = None;
+            self.docs[ix].scm_error = None;
         }
         if any_evicted {
             crate::memtrim::trim_if_needed(false, false);
@@ -2185,6 +2236,10 @@ impl Workbench {
             warn_count: 0,
             diag_ranges: None,
             diag_ruler: None,
+            scm_gutter: None,
+            scm_diff: None,
+            scm_preview: None,
+            scm_error: None,
             runnable_runtime: None,
             disk: None,
         });
@@ -2513,6 +2568,7 @@ impl Workbench {
         if self.docs[ix].editor.is_none() && self.docs[ix].image.is_none() {
             self.hydrate_doc(ix, false, window, cx);
         }
+        self.schedule_scm_editor_diff(ix, cx);
         let d = &self.docs[ix];
         let handle = if let Some(st) = d
             .diff
@@ -2675,7 +2731,9 @@ impl Workbench {
             return;
         }
         let closed = self.docs.remove(ix);
+        self.scm.diff_requests.remove(&closed.path);
         if !closed.read_only {
+            self.scm_editor.remove_disk_stamp(&closed.path);
             self.copilot.did_close(&closed.path);
             self.closed_tabs.retain(|p| *p != closed.path);
             self.closed_tabs.push(closed.path);
@@ -2692,6 +2750,8 @@ impl Workbench {
         match self.active {
             Some(a) => self.activate(a, window, cx),
             None => {
+                self.cancel_scm_editor_diff();
+                self.sync_scm_editor_watches(cx);
                 self.focus.focus(window, cx);
                 cx.notify();
             }
@@ -2717,7 +2777,11 @@ impl Workbench {
                 doc.nbt_format,
             )
         };
-        let expected = self.docs[ix].disk.as_ref().filter(|_| auto).map(DiskFile::version);
+        let expected = self.docs[ix]
+            .disk
+            .as_ref()
+            .filter(|_| auto)
+            .map(DiskFile::version);
         let editor_id = ed.entity_id();
         let off_thread = self.wsl.is_some()
             || crate::remote::WslTarget::from_path(&path).is_some()
@@ -2756,12 +2820,18 @@ impl Workbench {
     ) -> bool {
         match r {
             Ok(version) => {
-                if let Some(d) = self.docs.iter_mut().find(|d| d.path.as_path() == path && d.editor.as_ref().is_some_and(|ed| ed.entity_id() == editor_id)) {
+                if let Some(d) = self.docs.iter_mut().find(|d| {
+                    d.path.as_path() == path
+                        && d.editor
+                            .as_ref()
+                            .is_some_and(|ed| ed.entity_id() == editor_id)
+                }) {
                     if d.gen == gen {
                         d.dirty = false;
                     }
                     d.disk = Some(DiskFile::new(version));
                 }
+                self.scm_editor.record_disk_stamp(path);
                 self.status = crate::trf!("Saved {0}"; 0 => name).into();
                 if let Some(s) = &self.preview_server {
                     s.reload();
@@ -3324,8 +3394,7 @@ impl Workbench {
 
     fn on_about(&mut self, _: &About, _: &mut Window, cx: &mut Context<Self>) {
         cx.write_to_clipboard(ClipboardItem::new_string(crate::update::BUILD.to_string()));
-        self.status =
-            crate::trf!("FluxCode Development, {0} (copied)"; 0 => crate::update::BUILD).into();
+        self.status = crate::trf!("FluxCode {0} (copied)"; 0 => crate::update::BUILD).into();
         cx.notify();
     }
 
@@ -3506,15 +3575,36 @@ impl Workbench {
                     .id("build-mark")
                     .mr_2()
                     .flex_none()
-                    .px_1()
+                    .px_1p5()
+                    .py(px(1.))
                     .rounded(px(3.))
                     .border_1()
-                    .border_color(c(theme::BORDER_STRONG))
+                    .border_color(c(theme::BORDER))
                     .text_size(theme::u(10.))
+                    .font_family("Cascadia Code")
                     .text_color(c(theme::FG_MUTED))
-                    .child("DEV")
+                    .cursor_pointer()
+                    .hover(|s| {
+                        s.bg(c(theme::BG_HOVER))
+                            .border_color(c(theme::BORDER_STRONG))
+                            .text_color(c(theme::FG_STRONG))
+                    })
+                    .occlude()
+                    .on_mouse_down(
+                        MouseButton::Left,
+                        cx.listener(|this, _, _, cx| {
+                            cx.stop_propagation();
+                            this.settings_open = false;
+                            this.whats_new = Some(crate::whatsnew::Page::all());
+                            cx.notify();
+                        }),
+                    )
+                    .child(crate::update::BUILD)
                     .tooltip(|w, cx| {
-                        gpui_kit::component::tooltip::Tooltip::new(crate::trf!("Development build {0}"; 0 => crate::update::BUILD)).build(w, cx)
+                        gpui_kit::component::tooltip::Tooltip::new(
+                            crate::trf!("FluxCode {0} · Click to view changelog"; 0 => crate::update::BUILD),
+                        )
+                        .build(w, cx)
                     }),
             )
             .when(!cfg!(target_os = "macos"), |el| {
@@ -4773,26 +4863,33 @@ impl Workbench {
                                 }),
                         )
                     })
-                    .child(
-                        div()
-                            .id(("tab-x", id_hash))
-                            .flex_none()
-                            .size(theme::u(20.))
-                            .flex()
-                            .items_center()
-                            .justify_center()
-                            .rounded(px(3.))
-                            .text_color(if d.dirty {
-                                c(theme::ACCENT_TEXT)
-                            } else {
-                                c(theme::FG_MUTED)
-                            })
-                            .hover(|s| s.bg(c(theme::BG_HOVER)).text_color(c(theme::FG_STRONG)))
-                            .child(if d.dirty { "●" } else { "×" })
-                            .on_click(cx.listener(move |this, _, window, cx| {
-                                cx.stop_propagation();
-                                this.close(ix, window, cx);
-                            })),
+                    .when(
+                        self.settings.show_tab_close_button || Some(ix) == self.active || d.dirty,
+                        |el| {
+                            el.child(
+                                div()
+                                    .id(("tab-x", id_hash))
+                                    .flex_none()
+                                    .size(theme::u(20.))
+                                    .flex()
+                                    .items_center()
+                                    .justify_center()
+                                    .rounded(px(3.))
+                                    .text_color(if d.dirty {
+                                        c(theme::ACCENT_TEXT)
+                                    } else {
+                                        c(theme::FG_MUTED)
+                                    })
+                                    .hover(|s| {
+                                        s.bg(c(theme::BG_HOVER)).text_color(c(theme::FG_STRONG))
+                                    })
+                                    .child(if d.dirty { "●" } else { "×" })
+                                    .on_click(cx.listener(move |this, _, window, cx| {
+                                        cx.stop_propagation();
+                                        this.close(ix, window, cx);
+                                    })),
+                            )
+                        },
                     )
                     .on_click(cx.listener(move |this, _, window, cx| {
                         this.agent.user_nav = Some(std::time::Instant::now());
@@ -4970,7 +5067,9 @@ impl Workbench {
             .collect();
         for &i in doomed.iter().rev() {
             let closed = self.docs.remove(i);
+            self.scm.diff_requests.remove(&closed.path);
             if !closed.read_only {
+                self.scm_editor.remove_disk_stamp(&closed.path);
                 self.copilot.did_close(&closed.path);
                 self.closed_tabs.retain(|p| *p != closed.path);
                 self.closed_tabs.push(closed.path);
@@ -4986,6 +5085,8 @@ impl Workbench {
         match self.active {
             Some(a) => self.activate(a, window, cx),
             None => {
+                self.cancel_scm_editor_diff();
+                self.sync_scm_editor_watches(cx);
                 self.focus.focus(window, cx);
                 cx.notify();
             }
@@ -5023,13 +5124,10 @@ impl Workbench {
             .flex_none()
             .pr_2()
             .gap_2()
-            .child(
-                div()
-                    .flex_1()
-                    .min_w_0()
-                    .overflow_hidden()
-                    .child(self.render_breadcrumbs(ix)),
-            )
+            .child(div().flex_1().min_w_0().overflow_hidden().when(
+                self.settings.show_breadcrumbs && !self.settings.compact_mode,
+                |el| el.child(self.render_breadcrumbs(ix)),
+            ))
             .child(tools)
     }
 
@@ -5227,15 +5325,26 @@ impl Workbench {
                         .flex_1()
                         .min_h_0()
                         .relative()
+                        .when(
+                            self.docs[ix].scm_preview.is_some() && self.docs[ix].scm_diff.is_some(),
+                            |pane| pane.key_context("ScmHunkPreview"),
+                        )
                         .child(
                             Editor::new(ed)
                                 .bordered(false)
                                 .p_0()
                                 .h_full()
                                 .font_family(mono_font)
-                                .text_size(px(self.settings.font_size)),
+                                .text_size(px(self.settings.font_size))
+                                .line_height(relative(
+                                    self.settings.editor_line_height.clamp(1.0, 2.5),
+                                )),
                         )
                         .child(self.smooth_scroll_layer(ScrollTarget::Editor(ed.clone()), cx))
+                        .when_some(
+                            self.render_scm_hunk_preview(ix, window, cx),
+                            |pane, preview| pane.child(preview),
+                        )
                         .into_any_element()
                 } else {
                     let msg = if self.docs[ix].loading {
@@ -6349,40 +6458,67 @@ impl Render for Workbench {
                 "full-in",
             );
             if vis.sidebar {
-                h_flex()
-                    .flex_1()
-                    .min_w_0()
-                    .h_full()
-                    .child(side_column(self, window, cx))
-                    .when(self.sidebar_open, |h| {
-                        h.child(handle("sidebar-resize", 1, self, cx))
-                    })
-                    .child(agent)
-                    .into_any_element()
+                if self.settings.sidebar_right {
+                    h_flex()
+                        .flex_1()
+                        .min_w_0()
+                        .h_full()
+                        .child(agent)
+                        .when(self.sidebar_open, |h| {
+                            h.child(handle("sidebar-resize", 1, self, cx))
+                        })
+                        .child(side_column(self, window, cx))
+                        .into_any_element()
+                } else {
+                    h_flex()
+                        .flex_1()
+                        .min_w_0()
+                        .h_full()
+                        .child(side_column(self, window, cx))
+                        .when(self.sidebar_open, |h| {
+                            h.child(handle("sidebar-resize", 1, self, cx))
+                        })
+                        .child(agent)
+                        .into_any_element()
+                }
             } else {
                 agent
             }
         } else {
             let ep = editor_and_panel.unwrap_or_else(|| div().into_any_element());
             if vis.sidebar {
-                h_flex()
-                    .flex_1()
-                    .min_w_0()
-                    .h_full()
-                    .child(side_column(self, window, cx))
-                    .when(self.sidebar_open, |h| {
-                        h.child(handle("sidebar-resize", 1, self, cx))
-                    })
-                    .child(fade(
-                        div()
-                            .flex_1()
-                            .min_w_0()
-                            .h_full()
-                            .overflow_hidden()
-                            .child(ep),
-                        "editor-in",
-                    ))
-                    .into_any_element()
+                let editor_box = fade(
+                    div()
+                        .flex_1()
+                        .min_w_0()
+                        .h_full()
+                        .overflow_hidden()
+                        .child(ep),
+                    "editor-in",
+                );
+                if self.settings.sidebar_right {
+                    h_flex()
+                        .flex_1()
+                        .min_w_0()
+                        .h_full()
+                        .child(editor_box)
+                        .when(self.sidebar_open, |h| {
+                            h.child(handle("sidebar-resize", 1, self, cx))
+                        })
+                        .child(side_column(self, window, cx))
+                        .into_any_element()
+                } else {
+                    h_flex()
+                        .flex_1()
+                        .min_w_0()
+                        .h_full()
+                        .child(side_column(self, window, cx))
+                        .when(self.sidebar_open, |h| {
+                            h.child(handle("sidebar-resize", 1, self, cx))
+                        })
+                        .child(editor_box)
+                        .into_any_element()
+                }
             } else {
                 fade(
                     div()
@@ -6430,33 +6566,58 @@ impl Render for Workbench {
             } else {
                 dock.into_any_element()
             };
-            h_flex()
-                .flex_1()
-                .min_w_0()
-                .h_full()
-                .child(
-                    div()
-                        .flex_1()
-                        .min_w_0()
-                        .h_full()
-                        .overflow_hidden()
-                        .child(center),
-                )
-                .when(right_on, |h| h.child(handle("agent-resize", 2, self, cx)))
-                .child(dock)
-                .into_any_element()
+            if self.settings.sidebar_right {
+                h_flex()
+                    .flex_1()
+                    .min_w_0()
+                    .h_full()
+                    .child(dock)
+                    .when(right_on, |h| h.child(handle("agent-resize", 2, self, cx)))
+                    .child(
+                        div()
+                            .flex_1()
+                            .min_w_0()
+                            .h_full()
+                            .overflow_hidden()
+                            .child(center),
+                    )
+            } else {
+                h_flex()
+                    .flex_1()
+                    .min_w_0()
+                    .h_full()
+                    .child(
+                        div()
+                            .flex_1()
+                            .min_w_0()
+                            .h_full()
+                            .overflow_hidden()
+                            .child(center),
+                    )
+                    .when(right_on, |h| h.child(handle("agent-resize", 2, self, cx)))
+                    .child(dock)
+            }
+            .into_any_element()
         };
         let main = div()
             .relative()
             .flex_1()
             .min_h_0()
             .size_full()
-            .child(
+            .child(if self.settings.sidebar_right {
+                h_flex().size_full().child(center).when(
+                    self.settings.show_activity_bar && !self.settings.compact_mode,
+                    |el| el.child(self.render_activity_bar(cx)),
+                )
+            } else {
                 h_flex()
                     .size_full()
-                    .child(self.render_activity_bar(cx))
-                    .child(center),
-            )
+                    .when(
+                        self.settings.show_activity_bar && !self.settings.compact_mode,
+                        |el| el.child(self.render_activity_bar(cx)),
+                    )
+                    .child(center)
+            })
             .children(self.render_global_ink_overlay());
         let backdrop = self.settings.background().map(|p| {
             img(p.to_path_buf())
@@ -6501,15 +6662,30 @@ impl Render for Workbench {
             .on_action(cx.listener(Self::on_go_to_problem))
             .on_action(cx.listener(Self::on_prev_problem))
             .on_action(cx.listener(Self::on_scm_show))
+            .on_action(cx.listener(Self::on_prev_scm_hunk))
+            .on_action(cx.listener(Self::on_next_scm_hunk))
+            .on_action(cx.listener(Self::on_toggle_scm_hunk_preview))
+            .on_action(cx.listener(Self::on_close_scm_hunk_preview))
             .on_mouse_move(cx.listener(|this, ev: &MouseMoveEvent, window, cx| {
                 let total = f32::from(window.viewport_size().width);
                 let x = f32::from(ev.position.x);
+                let pane_x = if this.settings.sidebar_right {
+                    total - x
+                } else {
+                    x
+                };
                 match this.resizing {
                     1 => {
+                        let bar_width =
+                            if this.settings.show_activity_bar && !this.settings.compact_mode {
+                                f32::from(theme::u(40.))
+                            } else {
+                                0.
+                            };
                         this.sidebar_width =
-                            (x - f32::from(theme::u(40.))).clamp(160., (total * 0.45).max(200.))
+                            (pane_x - bar_width).clamp(160., (total * 0.45).max(200.));
                     }
-                    2 => this.agent_width = (total - x).clamp(260., (total * 0.6).max(300.)),
+                    2 => this.agent_width = (total - pane_x).clamp(260., (total * 0.6).max(300.)),
                     3 | 4 => {
                         let Some((x0, w0)) = this.agent.full.drag else {
                             return;
@@ -6728,7 +6904,10 @@ impl Render for Workbench {
             )
             .child(self.render_title_bar(window, cx))
             .child(main)
-            .child(self.render_status_bar(window, cx))
+            .when(
+                self.settings.show_status_bar && !self.settings.compact_mode,
+                |el| el.child(self.render_status_bar(window, cx)),
+            )
             .when(self.quick.open, |v| {
                 v.child(self.render_quick_open(window, cx))
             })
@@ -6803,6 +6982,7 @@ struct BuiltDocEditor {
     flux: Option<crate::fluxdoc::view::FluxView>,
     diag_ranges: gpui_kit::component::input::RangeDecorationCollection,
     diag_ruler: gpui_kit::component::input::OverviewRulerDecorationCollection,
+    scm_gutter: gpui_kit::component::input::GutterDecorationCollection,
 }
 
 struct PreparedFile {
