@@ -1,4 +1,3 @@
-
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicU8, Ordering};
 use std::sync::OnceLock;
@@ -9,6 +8,7 @@ const EN: u8 = 0;
 const ID: u8 = 1;
 const FR: u8 = 2;
 const MS: u8 = 3;
+const VI: u8 = 4;
 
 pub fn set(choice: &str) {
     let lang = match choice {
@@ -16,6 +16,7 @@ pub fn set(choice: &str) {
         "id" => ID,
         "fr" => FR,
         "ms" => MS,
+        "vi" => VI,
         _ => system_language(),
     };
     LANG.store(lang, Ordering::Relaxed);
@@ -30,6 +31,7 @@ pub fn code() -> &'static str {
         ID => "id",
         FR => "fr",
         MS => "ms",
+        VI => "vi",
         _ => "en",
     }
 }
@@ -39,6 +41,7 @@ pub fn name() -> &'static str {
         ID => "Indonesian",
         FR => "French",
         MS => "Malay",
+        VI => "Vietnamese",
         _ => "English",
     }
 }
@@ -54,18 +57,28 @@ fn system_language() -> u8 {
         0x21 => Some(ID),
         0x0c => Some(FR),
         0x3e => Some(MS),
+        0x2a => Some(VI),
         _ => None,
     };
-    unsafe { pick(GetUserDefaultUILanguage() as u32).or_else(|| pick(GetUserDefaultLCID())).unwrap_or(EN) }
+    unsafe {
+        pick(GetUserDefaultUILanguage() as u32)
+            .or_else(|| pick(GetUserDefaultLCID()))
+            .unwrap_or(EN)
+    }
 }
 
 #[cfg(not(windows))]
 fn system_language() -> u8 {
-    let v = ["LC_ALL", "LC_MESSAGES", "LANG"].iter().filter_map(|k| std::env::var(k).ok()).find(|v| !v.is_empty()).unwrap_or_default();
+    let v = ["LC_ALL", "LC_MESSAGES", "LANG"]
+        .iter()
+        .filter_map(|k| std::env::var(k).ok())
+        .find(|v| !v.is_empty())
+        .unwrap_or_default();
     match v.get(..2) {
         Some("id") => ID,
         Some("fr") => FR,
         Some("ms") => MS,
+        Some("vi") => VI,
         _ => EN,
     }
 }
@@ -79,11 +92,16 @@ fn table_id() -> &'static Table {
 
 static PACK_FR: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/fr.tsv.z"));
 static PACK_MS: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/ms.tsv.z"));
+static PACK_VI: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/vi.tsv.z"));
 
 fn table_packed(cell: &'static OnceLock<Table>, packed: &'static [u8]) -> &'static Table {
     cell.get_or_init(|| {
         let bytes = miniz_oxide::inflate::decompress_to_vec(packed).unwrap_or_default();
-        let text: &'static str = Box::leak(String::from_utf8_lossy(&bytes).into_owned().into_boxed_str());
+        let text: &'static str = Box::leak(
+            String::from_utf8_lossy(&bytes)
+                .into_owned()
+                .into_boxed_str(),
+        );
         parse_tsv(text)
     })
 }
@@ -109,16 +127,22 @@ fn parse_tsv(text: &'static str) -> Table {
         }
         Box::leak(out.into_boxed_str())
     }
-    text.lines().filter_map(|l| l.split_once('\t')).filter(|(_, t)| !t.is_empty()).map(|(en, t)| (unescape(en), unescape(t))).collect()
+    text.lines()
+        .filter_map(|l| l.split_once('\t'))
+        .filter(|(_, t)| !t.is_empty())
+        .map(|(en, t)| (unescape(en), unescape(t)))
+        .collect()
 }
 
 fn table() -> Option<&'static Table> {
     static FR_T: OnceLock<Table> = OnceLock::new();
     static MS_T: OnceLock<Table> = OnceLock::new();
+    static VI_T: OnceLock<Table> = OnceLock::new();
     match LANG.load(Ordering::Relaxed) {
         ID => Some(table_id()),
         FR => Some(table_packed(&FR_T, PACK_FR)),
         MS => Some(table_packed(&MS_T, PACK_MS)),
+        VI => Some(table_packed(&VI_T, PACK_VI)),
         _ => None,
     }
 }
@@ -172,7 +196,9 @@ mod tests {
 
     #[test]
     fn packed_tables_parse_and_unescape() {
-        let t = super::parse_tsv("Open folder\tOuvrir le dossier\nTwo\\nlines\tDeux\\nlignes\nEmpty\t\n");
+        let t = super::parse_tsv(
+            "Open folder\tOuvrir le dossier\nTwo\\nlines\tDeux\\nlignes\nEmpty\t\n",
+        );
         assert_eq!(t.get("Open folder"), Some(&"Ouvrir le dossier"));
         assert_eq!(t.get("Two\nlines"), Some(&"Deux\nlignes"));
         assert!(!t.contains_key("Empty"));
@@ -182,17 +208,30 @@ mod tests {
     fn every_language_pack_translates_its_strings() {
         static FR: std::sync::OnceLock<super::Table> = std::sync::OnceLock::new();
         static MS: std::sync::OnceLock<super::Table> = std::sync::OnceLock::new();
-        for (code, t) in [("fr", super::table_packed(&FR, super::PACK_FR)), ("ms", super::table_packed(&MS, super::PACK_MS))] {
+        static VI: std::sync::OnceLock<super::Table> = std::sync::OnceLock::new();
+        let vi = super::table_packed(&VI, super::PACK_VI);
+        for (code, t) in [
+            ("fr", super::table_packed(&FR, super::PACK_FR)),
+            ("ms", super::table_packed(&MS, super::PACK_MS)),
+            ("vi", vi),
+        ] {
             assert!(t.len() > 1000, "{code}: only {} strings", t.len());
-            assert!(t.get("Settings").is_some_and(|s| *s != "Settings"), "{code}: Settings is not translated");
+            assert!(
+                t.get("Settings").is_some_and(|s| *s != "Settings"),
+                "{code}: Settings is not translated"
+            );
         }
+        assert_eq!(vi.get("Settings"), Some(&"Cài đặt"));
     }
 
     #[test]
     fn fills() {
         let n = "app.py";
         assert_eq!(fill("Saved {0}", &[("0", &n)]), "Saved app.py");
-        assert_eq!(fill("{b} lalu {a} {{x}}", &[("a", &1), ("b", &2)]), "2 lalu 1 {x}");
+        assert_eq!(
+            fill("{b} lalu {a} {{x}}", &[("a", &1), ("b", &2)]),
+            "2 lalu 1 {x}"
+        );
         assert_eq!(fill("no {slot}", &[]), "no {slot}");
     }
 }
