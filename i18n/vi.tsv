@@ -2177,8 +2177,6 @@ Minecraft Bedrock NBT (v{ver}) · {size} · edit values and press Ctrl+S to save
 Minecraft Bedrock NBT · {size} · edit values and press Ctrl+S to save back to binary	Minecraft Bedrock NBT · {size} · sửa giá trị rồi nhấn Ctrl+S để lưu lại thành file nhị phân
 Minecraft Java NBT (gzip) · {size} · edit values and press Ctrl+S to save back to binary	Minecraft Java NBT (gzip) · {size} · sửa giá trị rồi nhấn Ctrl+S để lưu lại thành file nhị phân
 Minecraft Java NBT · {size} · edit values and press Ctrl+S to save back to binary	Minecraft Java NBT · {size} · sửa giá trị rồi nhấn Ctrl+S để lưu lại thành file nhị phân
-Bedrock LevelDB table · {size} · {keys} keys ({nbt} decoded NBT), read only	Bảng LevelDB Bedrock · {size} · {keys} khóa ({nbt} NBT đã giải mã), chỉ đọc
-Bedrock LevelDB log · {size} · {keys} entries ({nbt} decoded NBT), read only	Nhật ký LevelDB Bedrock · {size} · {keys} mục ({nbt} NBT đã giải mã), chỉ đọc
 Select Color Theme (type to filter)	Chọn theme màu (gõ để lọc)
 Select File Icon Theme (type to filter)	Chọn bộ icon file (gõ để lọc)
 No matching color theme.	Không có theme màu nào khớp.

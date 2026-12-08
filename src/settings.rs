@@ -2607,8 +2607,7 @@ impl Workbench {
             }))
             .into_any_element();
         let scene_desc: SharedString = if s.background().is_some() {
-            tr("Your background image shows instead. Remove it to see the built-in wallpaper.")
-                .into()
+            tr("Your background image shows instead. Remove it to see the built-in wallpaper.").into()
         } else {
             tr("Halftone screentone wallpaper that adapts to light and dark themes.").into()
         };
