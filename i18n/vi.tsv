@@ -1289,3 +1289,898 @@ How far one notch of the mouse wheel scrolls (100%: the step the mouse sends).	K
 New Terminal	Terminal Mới
 New terminal	Terminal mới
 Terminal {0}	Terminal {0}
+Config file	File cấu hình
+Edit the agent's saved configuration without editing source text.	Sửa cấu hình đã lưu của agent qua giao diện mà không cần sửa file text.
+{name} does not expose any settings for this session.	{name} không có tùy chọn cài đặt nào cho phiên này.
+Object	Đối tượng
+Text	Văn bản
+Number	Số
+Boolean	Đúng/Sai
+Null	Null
+User	Người dùng
+Config is not valid JSON or JSONC.	Cấu hình không phải JSON hoặc JSONC hợp lệ.
+Config changed outside this form. Close and reopen it before saving.	Cấu hình đã thay đổi ở bên ngoài. Hãy đóng và mở lại trước khi lưu.
+Could not prepare the config file for saving.	Không thể chuẩn bị file cấu hình để lưu.
+Could not write the config file.	Không thể ghi file cấu hình.
+Could not replace the config file.	Không thể ghi đè file cấu hình.
+Could not read the config file.	Không thể đọc file cấu hình.
+This file format does not have a visual editor. Session settings are under Model.	Định dạng file này chưa có trình chỉnh sửa trực quan. Cài đặt phiên nằm trong mục Model.
+Enter a new, unique setting name.	Nhập tên cài đặt mới chưa tồn tại.
+Saved. Restart the agent to load the changes.	Đã lưu. Khởi động lại agent để áp dụng thay đổi.
+No saved config file found. Session settings are under Model.	Không tìm thấy file cấu hình đã lưu. Cài đặt phiên nằm trong mục Model.
+No settings in this group.	Không có cài đặt nào trong nhóm này.
+Open group	Mở nhóm
+Apply field	Áp dụng giá trị
+Enter a valid number.	Nhập một số hợp lệ.
+Choose a value type	Chọn kiểu giá trị
+Setting name	Tên cài đặt
+Add setting	Thêm cài đặt
+Save config	Lưu cấu hình
+Open config source	Mở file cấu hình gốc
+Unsaved config changes	Thay đổi cấu hình chưa lưu
+Save or discard config changes before closing.	Lưu hoặc hủy bỏ thay đổi cấu hình trước khi đóng.
+Discard changes	Hủy bỏ thay đổi
+Hunk preview	Xem trước thay đổi
+Open full diff	Mở toàn bộ diff
+Full diff is too large or complex to display.	Toàn bộ diff quá lớn hoặc phức tạp để hiển thị.
+No unstaged changes in this file.	Không có thay đổi chưa stage nào trong file này.
+File is too large for gutter diff (over 2 MiB).	File quá lớn cho diff ở lề (trên 2 MiB).
+File changes exceed the gutter diff budget.	Số thay đổi của file vượt quá giới hạn diff ở lề.
+Binary files do not have a gutter diff.	File nhị phân không có diff ở lề.
+Symlinks do not have a gutter diff.	Symlink không có diff ở lề.
+Submodules do not have a gutter diff.	Submodule không có diff ở lề.
+Resolve file conflicts to show the gutter diff.	Giải quyết xung đột file để hiển thị diff ở lề.
+Ignored files do not have a gutter diff.	File bị bỏ qua không có diff ở lề.
+Git diff timed out.	Git diff quá thời gian chờ.
+Git diff could not be loaded.	Không tải được git diff.
+Run command…	Chạy lệnh…
+Running… (Ctrl+C to stop)	Đang chạy… (Ctrl+C để dừng)
+No output yet. Press F5 to run.	Chưa có kết quả. Nhấn F5 để chạy.
+exit {c}	thoát {c}
+FluxCode already cools idle agent RAM and CPU automatically without disconnecting it. Turn this on only if you also want the agent process stopped after 10 quiet minutes.	FluxCode tự động hạ RAM và CPU khi agent rảnh mà không ngắt kết nối. Chỉ bật tùy chọn này nếu bạn muốn dừng hẳn tiến trình agent sau 10 phút không hoạt động.
+Sidebar on the right	Sidebar bên phải
+Place the primary sidebar on the right side of the window.	Đặt sidebar chính ở cạnh phải cửa sổ.
+Grammars and snippets aren't applied yet.	Grammar và snippet chưa được áp dụng.
+Its file icon themes are ready; click one to use it:	Bộ icon file đã sẵn sàng; nhấn để sử dụng:
+Use built-in	Dùng mặc định
+Nothing it declares is applied: FluxCode applies color themes, file icon themes and the file types of languages.	Chưa thành phần nào được áp dụng: FluxCode áp dụng theme màu, bộ icon file và loại file ngôn ngữ.
+Added to file icon themes: {list}. Pick one below or from the theme menu in the status bar.	Đã thêm vào bộ icon file: {list}. Chọn bên dưới hoặc trong menu theme trên thanh trạng thái.
+Checking environment	Đang kiểm tra môi trường
+Installing runtime	Đang cài đặt runtime
+Verifying runtime integrity	Đang xác minh tính toàn vẹn runtime
+Setting up runtime	Đang thiết lập runtime
+Verifying {name} (SHA-256)	Đang xác minh {name} (SHA-256)
+Setting up {name}	Đang thiết lập {name}
+{name} isn't installed on this PC. Installing it safely...	{name} chưa được cài trên máy này. Đang cài đặt an toàn...
+{env} isn't installed on this PC yet. FluxCode will install it safely when you download.	{env} chưa được cài trên máy này. FluxCode sẽ cài đặt an toàn khi bạn tải về.
+FluxCode already trims idle RAM and CPU automatically while keeping the agent live. Turn this on only if you want it fully stopped after 10 quiet minutes.	FluxCode tự động dọn RAM và giảm CPU khi rảnh nhưng vẫn giữ agent hoạt động. Chỉ bật tùy chọn này nếu bạn muốn tắt hẳn agent sau 10 phút không dùng.
+remaining	còn lại
+Off by default: the scene stands still and costs nothing while you work. On, it moves smoothly at up to 60 frames per second (pauses in the background and respects Windows Reduce Motion). Turning it on checks what your PC can take.	Mặc định tắt: cảnh nền đứng yên và không tốn tài nguyên khi bạn làm việc. Khi bật, cảnh chuyển động mượt tới 60 khung hình/giây (tự tạm dừng khi ở nền và tuân theo tùy chọn Giảm chuyển động của Windows). Bật lên sẽ kiểm tra sức tải máy.
+Zoom out (Ctrl+-, Ctrl+scroll)	Thu nhỏ (Ctrl+-, Ctrl+cuộn)
+Reset zoom to 100% (Ctrl+0)	Đặt lại thu phóng 100% (Ctrl+0)
+Zoom in (Ctrl+=, Ctrl+scroll)	Phóng to (Ctrl+=, Ctrl+cuộn)
+Annotate over preview	Vẽ chú thích trên bản xem trước
+Undo last stroke	Hoàn tác nét vừa vẽ
+Clear annotations	Xóa toàn bộ chú thích
+Preview zoom: {n}%	Thu phóng xem trước: {n}%
+Search settings…	Tìm cài đặt…
+Long lines detected: syntax colors and folding are off	Phát hiện dòng quá dài: đã tắt tô màu cú pháp và thu gọn code
+AI & accounts	AI & tài khoản
+System	Hệ thống
+Application	Ứng dụng
+Theme	Theme
+Reset defaults	Khôi phục mặc định
+Appearance settings reset to defaults	Đã khôi phục cài đặt giao diện về mặc định
+Editor settings reset to defaults	Đã khôi phục cài đặt trình soạn thảo về mặc định
+Display & language	Hiển thị & ngôn ngữ
+Backdrop & scenes	Hình nền & cảnh
+No image. Panels use the theme's solid colors.	Chưa có ảnh. Các panel dùng màu đặc của theme.
+Typography & layout	Kiểu chữ & bố cục
+Editing & scrolling	Chỉnh sửa & cuộn
+Completions	Gợi ý code
+Permissions & behavior	Quyền hạn & hành vi
+Accounts	Tài khoản
+Engine	Cơ chế xử lý
+Native GPU UI with SIMD acceleration for large files and search.	Giao diện GPU native tăng tốc SIMD cho file lớn và tìm kiếm nhanh.
+Rust + Zig SIMD	Rust + Zig SIMD
+Pure Rust	Rust thuần
+Open section	Mở mục
+Color scheme and surface palette across panels and editor.	Bảng màu và tông nền cho toàn bộ panel và trình soạn thảo.
+No settings match "{q}"	Không có cài đặt nào khớp với "{q}"
+Clear search	Xóa tìm kiếm
+Search results	Kết quả tìm kiếm
+Showing matches for "{q}"	Đang hiện kết quả cho "{q}"
+Loading…	Đang tải…
+Empty folder	Thư mục trống
+Add Folder to Workspace...	Thêm Thư mục vào Workspace...
+Add Folder to Workspace	Thêm Thư mục vào Workspace
+Problems	Vấn đề
+Run File (F5)	Chạy File (F5)
+Loading file…	Đang tải file…
+Opening file…	Đang mở file…
+Show Problems (Ctrl+Shift+M)	Hiện Vấn đề (Ctrl+Shift+M)
+No problems detected	Không phát hiện vấn đề nào
+Syntax and writing errors in open files appear here as you type.	Lỗi cú pháp và lỗi viết trong các file đang mở sẽ hiện ở đây khi bạn gõ.
+File: Add Folder to Workspace	Tệp: Thêm Thư mục vào Workspace
+File: Open Folder in WSL...	Tệp: Mở Thư mục trong WSL...
+View: Show Problems	Xem: Hiện Vấn đề
+Unterminated block comment	Chưa đóng block comment
+JSON strings must use double quotes	Chuỗi JSON phải dùng dấu ngoặc kép
+Unterminated string	Chưa đóng chuỗi
+Unescaped control character in string	Ký tự điều khiển trong chuỗi chưa được escape
+Invalid Unicode escape sequence	Chuỗi escape Unicode không hợp lệ
+Invalid escape sequence in string	Chuỗi escape không hợp lệ trong chuỗi
+Leading zeros are not allowed in JSON numbers	Số JSON không được có số 0 đứng đầu
+Invalid number	Số không hợp lệ
+Expected digit after decimal point	Cần chữ số sau dấu thập phân
+Expected digit in exponent	Cần chữ số trong phần số mũ
+Unexpected token '{tok}' in JSON	Token '{tok}' không hợp lệ trong JSON
+Unexpected character '{ch}' in JSON	Ký tự '{ch}' không hợp lệ trong JSON
+Object keys in JSON must be double-quoted	Key của đối tượng JSON phải nằm trong dấu ngoặc kép
+Expected property name or '}'	Cần tên thuộc tính hoặc '}'
+Duplicate key "{k}"	Trùng key "{k}"
+Expected ':' after property name	Cần ':' sau tên thuộc tính
+Expected value after ':'	Cần giá trị sau ':'
+Trailing comma is not allowed in JSON	JSON không cho phép dấu phẩy ở cuối
+Expected ',' or '}'	Cần ',' hoặc '}'
+Expected ',' or ']'	Cần ',' hoặc ']'
+Unexpected trailing content after JSON value	Có nội dung thừa sau giá trị JSON
+Invalid operator '===='	Toán tử '====' không hợp lệ
+Expected expression after '='	Cần biểu thức sau '='
+Unknown keyword '{bad}': did you mean '{fix}'?	Từ khóa '{bad}' không xác định: ý bạn là '{fix}'?
+Expected '(' after '{kw}'	Cần '(' sau '{kw}'
+Unterminated template literal	Chưa đóng template literal
+Unterminated multiline string	Chưa đóng chuỗi nhiều dòng
+Mixed tabs and spaces in indentation	Lẫn lộn tab và dấu cách khi thụt lề
+Expected ':' at end of statement	Cần ':' ở cuối câu lệnh
+Use '==' to compare values instead of '='	Dùng '==' để so sánh giá trị thay vì '='
+Unterminated HTML comment	Chưa đóng comment HTML
+Unclosed tag <{tag}>	Thẻ <{tag}> chưa được đóng
+Unexpected closing tag </{tag}>	Thẻ đóng </{tag}> không khớp
+Expected '=' in TOML key-value assignment	Cần '=' trong phép gán key-value của TOML
+Unterminated raw string	Chưa đóng raw string
+Unexpected string: missing operator or comma	Chuỗi thừa bất thường: thiếu toán tử hoặc dấu phẩy
+Unexpected number: missing operator or comma	Số thừa bất thường: thiếu toán tử hoặc dấu phẩy
+Unexpected identifier: missing operator or comma	Tên định danh thừa bất thường: thiếu toán tử hoặc dấu phẩy
+Unexpected operator '{op}'	Toán tử '{op}' không hợp lệ tại đây
+Unexpected '=-': did you mean '==='?	Toán tử '=-' không hợp lệ: ý bạn là '==='?
+Assignment '=' in condition: did you mean '==='?	Dùng phép gán '=' trong điều kiện: ý bạn là '==='?
+Unexpected character '\\'	Ký tự '\\' không hợp lệ
+Expected expression after '{op}'	Cần biểu thức sau '{op}'
+Go to {name}	Đi tới {name}
+Hover to preview	Di chuột để xem trước
+Previewing {name} · {note}	Đang xem trước {name} · {note}
+Disk Usage (WizTree)	Dung lượng ổ đĩa (WizTree)
+View: Disk Usage (WizTree)	Xem: Dung lượng ổ đĩa (WizTree)
+Select Folder for WizTree	Chọn Thư mục cho WizTree
+Fast Rust folder and disk usage analyzer	Trình phân tích dung lượng thư mục và ổ đĩa tốc độ cao bằng Rust
+Scanning... {files} files · {folders} folders · {size} ({ms} ms)	Đang quét... {files} file · {folders} thư mục · {size} ({ms} ms)
+{files} files · {folders} folders · {size} in {ms} ms	{files} file · {folders} thư mục · {size} trong {ms} ms
+{n} skipped	đã bỏ qua {n}
+Pick Folder...	Chọn Thư mục...
+Rescan	Quét lại
+Hide Map	Ẩn bản đồ
+Show Map	Hiện bản đồ
+Indexing folder structure...	Đang lập chỉ mục cấu trúc thư mục...
+No folder scanned yet	Chưa quét thư mục nào
+Open a project folder or pick any directory on your PC to inspect disk usage, largest files, and extension breakdown.	Mở một thư mục dự án hoặc chọn bất kỳ thư mục nào trên máy để kiểm tra dung lượng đĩa, các file lớn nhất và thống kê theo đuôi file.
+Filter files, folders, or extensions...	Lọc file, thư mục hoặc đuôi file...
+Tree	Dạng cây
+Largest Files	File lớn nhất
+This folder is empty.	Thư mục này trống.
+No matching files or folders.	Không có file hoặc thư mục nào khớp.
+No matching extensions.	Không có đuôi file nào khớp.
+Focus	Trọng tâm
+Code	Code
+Media	Media
+Build & Bin	Build & Binary
+Data	Dữ liệu
+Logs & Temp	Log & Tạm
+Hover a block to inspect size, click a folder to zoom in, or click a file to open it.	Di chuột vào ô để xem dung lượng, nhấn vào thư mục để đi sâu vào, hoặc nhấn vào file để mở.
+WizTree Settings	Cài đặt WizTree
+Show Treemap	Hiện Treemap
+Visual disk map at the bottom	Bản đồ dung lượng trực quan ở phía dưới
+Include hidden files	Quét cả file ẩn
+Scan dotfiles like .git and .env	Quét các file bắt đầu bằng dấu chấm như .git và .env
+Skip build caches	Bỏ qua bộ nhớ đệm build
+Skip node_modules, target, dist, build	Bỏ qua node_modules, target, dist, build
+Size	Kích thước
+Files	Số file
+Share	Tỷ lệ
+Minimum size	Kích thước tối thiểu
+100 KB+	100 KB+
+1 MB+	1 MB+
+10 MB+	10 MB+
+Treemap height	Chiều cao treemap
+Compact	Gọn
+Tall	Cao
+Back (Mouse Back / Alt+Left)	Quay lại (Nút Back chuột / Alt+Left)
+Forward (Mouse Forward / Alt+Right)	Tiến tới (Nút Forward chuột / Alt+Right)
+Parent folder (Alt+Up)	Thư mục cha (Alt+Up)
+Go: Back	Đi: Quay lại
+Go: Forward	Đi: Tiến tới
+Ask Agent	Hỏi Agent
+Attach this WizTree disk summary to the AI agent	Đính kèm bản tóm tắt dung lượng WizTree này cho AI agent
+Copy compact WizTree summary for AI	Sao chép tóm tắt WizTree gọn cho AI
+Copied WizTree summary for AI	Đã sao chép tóm tắt WizTree cho AI
+Disk usage summary	Tóm tắt dung lượng đĩa
+Type a command and press Enter to run it.	Nhập lệnh và nhấn Enter để chạy.
+↑ ↓ history · Tab completes · Ctrl+C stops · Click any file:line error to jump to code	↑ ↓ lịch sử · Tab tự hoàn thành · Ctrl+C dừng · Nhấn vào lỗi file:line để nhảy tới code
+Priority send: handling this first, then continuing the paused task if unfinished.	Gửi ưu tiên: xử lý tin này trước, rồi tiếp tục tác vụ tạm dừng nếu chưa xong.
+Interrupting for priority task…	Đang ngắt để xử lý tác vụ ưu tiên…
+Runs next after {name} finishes	Sẽ chạy tiếp sau khi {name} xong
+Starts when {name} is ready	Bắt đầu khi {name} sẵn sàng
+{name} couldn't start	Không khởi động được {name}
+Queue ({n})	Hàng đợi ({n})
+Priority	Ưu tiên
+Resume automatic queue	Tiếp tục hàng đợi tự động
+Pause automatic queue after the current turn	Tạm dừng hàng đợi tự động sau lượt này
+Resume	Tiếp tục
+Pause	Tạm dừng
+Clear all queued messages	Xóa toàn bộ tin nhắn đang chờ
+NOW	NGAY
+Force send now: pause current task, handle this first, then continue if unfinished	Ép gửi ngay: tạm dừng việc hiện tại, xử lý tin này trước rồi làm tiếp nếu chưa xong
+Send this message now	Gửi tin nhắn này ngay
+Move up	Chuyển lên
+Move down	Chuyển xuống
+Edit in input	Sửa trong ô nhập
+Force send now (Ctrl+Enter): pause current task, handle this first, then continue if unfinished	Ép gửi ngay (Ctrl+Enter): tạm dừng việc hiện tại, xử lý tin này trước rồi làm tiếp nếu chưa xong
+Queue (Enter): runs next in order · Ctrl+Enter force send now	Đưa vào hàng đợi (Enter): chạy theo thứ tự · Ctrl+Enter ép gửi ngay
+FluxCode - AI Agent running (click to open)	FluxCode - AI Agent đang chạy (nhấn để mở)
+FluxCode AI Agent	FluxCode AI Agent
+Still running in background. Click the tray icon or reopen FluxCode to return.	Vẫn đang chạy nền. Nhấn vào biểu tượng khay hệ thống hoặc mở lại FluxCode để quay về.
+Open FluxCode	Mở FluxCode
+Stop AI Agent & Exit	Dừng AI Agent & Thoát
+FluxCode - AI Agent finished (click to open)	FluxCode - AI Agent đã xong (nhấn để mở)
+AI Agent finished its task. Click the tray icon or reopen FluxCode to view the result.	AI Agent đã hoàn thành công việc. Nhấn biểu tượng khay hệ thống hoặc mở lại FluxCode để xem kết quả.
+1 row	1 dòng
+{n} rows	{n} dòng
+Copy table as Markdown	Sao chép bảng dạng Markdown
+Table copied	Đã sao chép bảng
+Copy table as CSV	Sao chép bảng dạng CSV
+CSV copied	Đã sao chép CSV
+Click to sort	Nhấn để sắp xếp
+Click to open file	Nhấn để mở file
+Copied: {0}	Đã sao chép: {0}
+Copy extension ID	Sao chép ID tiện ích
+Copied {id}	Đã sao chép {id}
+Pen	Bút mực
+Marker	Bút dạ
+Highlighter	Bút đánh dấu
+Brush: {tool} (B, right-click to undo)	Cọ vẽ: {tool} (B, chuột phải để hoàn tác)
+Redo last stroke	Làm lại nét vừa hủy
+Copy annotated preview PNG to clipboard	Sao chép ảnh PNG đã chú thích vào clipboard
+Save annotated preview as PNG ({name})	Lưu bản xem trước đã chú thích thành PNG ({name})
+Copied annotated preview PNG ({w}x{h})	Đã sao chép PNG bản xem trước đã chú thích ({w}x{h})
+Couldn't export preview PNG: {e}	Không xuất được PNG xem trước: {e}
+Exit annotation mode (Esc)	Thoát chế độ vẽ chú thích (Esc)
+Amber (1)	Vàng hổ phách (1)
+Red (2)	Đỏ (2)
+Green (3)	Xanh lá (3)
+Blue (4)	Xanh dương (4)
+Settings (Ctrl+,)	Cài đặt (Ctrl+,)
+Stop (Shift+F5)	Dừng (Shift+F5)
+Stop {f} (Shift+F5)	Dừng {f} (Shift+F5)
+{0} can't be run: {1}	Không chạy được {0}: {1}
+Not a runnable script	Không phải script chạy trực tiếp được
+Windows script not runnable here	Script Windows không chạy được ở đây
+Runtime not installed	Chưa cài runtime
+File has no executable code	File không có mã thực thi
+UI component module is not directly runnable	Module thành phần giao diện không thể chạy trực tiếp
+Module, config, or type declaration is not standalone	Module, cấu hình hoặc khai báo kiểu không phải file chạy độc lập
+Minecraft Bedrock script requires the game runtime	Script Minecraft Bedrock cần runtime của game mới chạy được
+Browser or host-app module cannot run standalone	Module trình duyệt hoặc ứng dụng host không thể chạy độc lập
+Library module has no top-level entrypoint	Module thư viện không có điểm bắt đầu thực thi
+Package initializer is not a standalone script	File khởi tạo gói không phải script chạy độc lập
+Rust file has no fn main()	File Rust không có hàm fn main()
+No Cargo.toml found for this Rust file	Không tìm thấy Cargo.toml cho file Rust này
+Go test files require go test	File test Go cần chạy bằng go test
+Go file has no package main / func main()	File Go thiếu package main / func main()
+Java file has no main method	File Java không có hàm main
+Dart file has no main()	File Dart không có hàm main()
+Zig file has no pub fn main()	File Zig không có hàm pub fn main()
+Embedded engine Lua script cannot run standalone	Script Lua nhúng trong engine không thể chạy độc lập
+FluxCode (Built-in)	FluxCode (Tích hợp sẵn)
+Built-in file and folder icons	Bộ icon file và thư mục tích hợp sẵn
+File icon theme	Bộ icon file
+File icon theme: {name}	Bộ icon file: {name}
+Icons shown next to files and folders in Explorer, tabs and lists.	Các icon hiển thị bên cạnh file và thư mục trong Explorer, tab và danh sách.
+Browse icon themes in Extensions	Tìm bộ icon trong Tiện ích mở rộng
+Preferences: Next File Icon Theme	Tùy chọn: Bộ icon file tiếp theo
+No file icon themes installed (browse Extensions to add one)	Chưa cài bộ icon file nào (vào Tiện ích mở rộng để tải thêm)
+Minecraft Bedrock	Minecraft Bedrock
+MINECRAFT BEDROCK	MINECRAFT BEDROCK
+View: Show Minecraft Bedrock Tools	Xem: Hiện công cụ Minecraft Bedrock
+Open Minecraft Bedrock Tools	Mở công cụ Minecraft Bedrock
+This workspace is a Minecraft Bedrock add-on. Deploy, manifest sync, and Script API tools live in the Minecraft Bedrock sidebar.	Workspace này là add-on Minecraft Bedrock. Công cụ deploy, đồng bộ manifest và Script API nằm ở sidebar Minecraft Bedrock.
+Official	Chính thức
+MCBE {v} detected	Đã phát hiện MCBE {v}
+Not detected on PC	Không tìm thấy trên máy
+Deploy	Deploy
+Check	Kiểm tra
+Pack	Đóng gói
+Deploy to active channel's com.mojang folder	Deploy vào thư mục com.mojang của phiên bản đang chọn
+Validate all manifests and UUIDs	Kiểm tra toàn bộ manifest và UUID
+Bundle into .mcaddon / .mcpack	Đóng gói thành .mcaddon / .mcpack
+PACKS & SYNC	PACK & ĐỒNG BỘ
+All synced	Đã đồng bộ tất cả
+{n} issue	{n} lỗi
+{n} issues	{n} lỗi
+No packs detected yet. Generate BP/RP below.	Chưa phát hiện pack nào. Hãy tạo BP/RP bên dưới.
+World	World
+BP	BP
+RP	RP
+Skin	Skin
+Sync	Đồng bộ
+Link	Liên kết
+SCRIPT API & NPM TYPES	SCRIPT API & NPM TYPES
+Zero node_modules	Không cần node_modules
+Cache: {kb} KB	Bộ nhớ đệm: {kb} KB
+Cached	Đã lưu đệm
+Get types	Tải types
++ Manifest	+ Manifest
+MANIFEST GENERATOR	TRÌNH TẠO MANIFEST
+New Pack / Manifest	Pack / Manifest mới
+Generate	Tạo
+Pack name	Tên pack
+Description (optional)	Mô tả (tùy chọn)
+BP + RP	BP + RP
+BP only	Chỉ BP
+RP only	Chỉ RP
+Script API	Script API
+Add @minecraft/server-ui	Thêm @minecraft/server-ui
+Refreshing @minecraft/* dist-tags…	Đang làm mới các phiên bản @minecraft/*…
+Updated @minecraft/* dist-tags	Đã cập nhật các phiên bản @minecraft/*
+Fetching .d.ts into global compressed cache…	Đang tải .d.ts vào bộ nhớ đệm nén dùng chung…
+Cached {pkg} ({kb} KB, 0 MB in workspace)	Đã lưu {pkg} ({kb} KB, 0 MB trong workspace)
+Generated {n} manifest(s)	Đã tạo {n} manifest
+Manifests synced	Đã đồng bộ manifest
+Need a Behavior Pack first (generate one below)	Cần có Behavior Pack trước (hãy tạo ở bên dưới)
+Selection	Vùng chọn
+Go	Đi tới
+More menus	Thêm menu
+AI Agent Side Bar	Sidebar AI Agent
+Auto save off	Tự động lưu: tắt
+Auto save on	Tự động lưu: bật
+Check for Updates...	Kiểm tra cập nhật...
+Clear Recently Opened	Xóa danh sách mở gần đây
+Clear Terminal	Xóa sạch Terminal
+Close All Editors	Đóng tất cả tab
+Close Folder	Đóng Thư mục
+Close Other Editors	Đóng các tab khác
+Close Saved Editors	Đóng các tab đã lưu
+Could not launch a new window.	Không thể mở cửa sổ mới.
+Duplicate Selection	Nhân đôi vùng chọn
+Editor Layout	Bố cục trình soạn thảo
+Expand Selection	Mở rộng vùng chọn
+File no longer exists on disk.	File không còn tồn tại trên ổ đĩa.
+File: Close Folder	Tệp: Đóng Thư mục
+File: New Text File	Tệp: File văn bản mới
+File: New Window	Tệp: Cửa sổ mới
+File: Revert File	Tệp: Khôi phục File
+File: Save As...	Tệp: Lưu thành...
+File: Toggle Auto Save	Tệp: Bật/tắt Tự động lưu
+Folder closed	Đã đóng thư mục
+Folder no longer exists on disk.	Thư mục không còn tồn tại trên ổ đĩa.
+Forward	Tiến tới
+Go to Definition	Đi tới định nghĩa
+Go to Line/Column...	Đi tới dòng/cột...
+Indent Line	Thụt lề dòng
+Line numbers off	Đã ẩn số dòng
+Line numbers on	Đã hiện số dòng
+Liquid glass off	Đã tắt Liquid glass
+Liquid glass on	Đã bật Liquid glass
+Liquid Glass Surface	Hiệu ứng Liquid Glass
+Live Preview to the Side	Mở Live Preview ở bên cạnh
+New Text File	File văn bản mới
+New Window	Cửa sổ mới
+Next Editor	Tab tiếp theo
+Next File Icon Theme	Bộ icon file tiếp theo
+Next Problem	Vấn đề tiếp theo
+No text selected to run	Chưa chọn đoạn code nào để chạy
+Open Recent	Mở gần đây
+Open Repository	Mở Repository
+Outdent Line	Giảm thụt lề dòng
+Panel	Panel
+Preferences	Tùy chọn
+Preferences: Color Theme	Tùy chọn: Theme màu
+Preferences: File Icon Theme	Tùy chọn: Bộ icon file
+Previous Editor	Tab trước đó
+Previous Problem	Vấn đề trước đó
+Primary Side Bar	Sidebar chính
+Recently opened list cleared	Đã xóa danh sách mở gần đây
+Reload Preview	Tải lại xem trước
+Render Whitespace	Hiển thị ký tự khoảng trắng
+Reopen Closed Editor	Mở lại tab vừa đóng
+Replace	Thay thế
+Report Issue	Báo lỗi
+Reset Zoom	Đặt lại thu phóng
+Revert File	Khôi phục File
+Reverted from disk	Đã tải lại bản trên ổ đĩa
+Auto save paused for {name}: the file changed on disk. Use Save to keep your edits or Revert File to load the disk copy.	Đã tạm dừng tự động lưu cho {name}: file đã thay đổi trên ổ đĩa. Dùng Lưu để giữ bản đang sửa hoặc Khôi phục File để nạp bản trên đĩa.
+Run Active File	Chạy file hiện tại
+Run Selected Text	Chạy đoạn code đang chọn
+Save As...	Lưu thành...
+Select All	Chọn tất cả
+Selection: Duplicate Selection	Vùng chọn: Nhân đôi vùng chọn
+Selection: Expand Selection	Vùng chọn: Mở rộng vùng chọn
+Selection: Shrink Selection	Vùng chọn: Thu hẹp vùng chọn
+Show All Commands	Hiện tất cả lệnh
+Show Run Panel	Hiện panel Chạy
+Shrink Selection	Thu hẹp vùng chọn
+Stop Running	Dừng chạy
+Switch Editor	Chuyển tab
+Terminal: New Terminal	Terminal: Terminal mới
+Toggle Block Comment	Bật/tắt comment khối
+View: Close Other Editors	Xem: Đóng các tab khác
+View: Close Saved Editors	Xem: Đóng các tab đã lưu
+View: Toggle Full Screen	Xem: Bật/tắt toàn màn hình
+View: Toggle Line Numbers	Xem: Ẩn/hiện số dòng
+View: Toggle Liquid Glass	Xem: Bật/tắt Liquid Glass
+View: Toggle Render Whitespace	Xem: Ẩn/hiện ký tự khoảng trắng
+Whitespace markers off	Đã ẩn ký tự khoảng trắng
+Whitespace markers on	Đã hiện ký tự khoảng trắng
+Zoom In	Phóng to
+Zoom Out	Thu nhỏ
+Optimized	Đã tối ưu
+ACP optimizer active: adaptive Working Set trimming, EcoQoS when idle, lossless delta context, and frame-paced streaming.	Trình tối ưu ACP đang bật: cắt giảm Working Set thích ứng, EcoQoS khi nhàn rỗi, ngữ cảnh delta không mất dữ liệu và streaming khớp khung hình.
+EcoQoS idle	EcoQoS nhàn rỗi
+RAM trimmed	Đã dọn RAM
+Auto RAM & delta	RAM & delta tự động
+Optimization	Tối ưu hóa
+Live Kalman-Lyapunov memory control, EcoQoS idle cooling, lossless multi-hunk delta context, and frame-paced streaming.	Kiểm soát bộ nhớ Kalman-Lyapunov trực tiếp, hạ nhiệt EcoQoS khi nhàn rỗi, ngữ cảnh delta nhiều đoạn không mất dữ liệu và streaming khớp khung hình.
+RAM {ws} MB / target {eq} MB	RAM {ws} MB / mục tiêu {eq} MB
+Delta saved {kb} KB	Delta tiết kiệm {kb} KB
+OpenCode Runtime	OpenCode Runtime
+Antigravity Runtime	Antigravity Runtime
+Node.js V8 Runtime	Node.js V8 Runtime
+Python uv Runtime	Python uv Runtime
+Native ACP Runtime	Native ACP Runtime
+1 sidebar view	1 mục sidebar
+{n} sidebar views	{n} mục sidebar
+1 custom editor	1 trình chỉnh sửa tùy chỉnh
+{n} custom editors	{n} trình chỉnh sửa tùy chỉnh
+Open in Side Bar	Mở trong Sidebar
+Reset to Material Icon Theme	Đặt lại về Material Icon Theme
+It declares no themes, languages or extension views.	Tiện ích không khai báo theme, ngôn ngữ hay giao diện mở rộng nào.
+Install it to see what it declares (themes, languages, views, commands).	Cài đặt để xem nội dung khai báo (theme, ngôn ngữ, giao diện, lệnh).
+Sidebar views, commands, and webviews run lazily on FluxCode's Node.js extension host.	Giao diện sidebar, lệnh và webview chỉ chạy khi dùng trên Node.js extension host của FluxCode.
+Install Node.js to activate extension code (views, commands, webviews).	Cài Node.js để kích hoạt mã tiện ích mở rộng (giao diện, lệnh, webview).
+Active now: {list}.	Đang bật: {list}.
+Node.js is required to run VS Code extension code (nodejs.org).	Cần Node.js để chạy mã tiện ích VS Code (nodejs.org).
+Extension view unavailable.	Giao diện tiện ích không khả dụng.
+More Actions	Thao tác khác
+Interactive extension panel is ready via FluxCode's local bridge.	Panel tiện ích tương tác đã sẵn sàng qua cầu nối cục bộ của FluxCode.
+Starting interactive extension UI...	Đang khởi động giao diện tiện ích tương tác...
+Open Interactive Panel	Mở Panel tương tác
+Open in Browser	Mở trong trình duyệt
+Starting extension host...	Đang khởi động extension host...
+Loading view...	Đang tải giao diện...
+COMMANDS	LỆNH
+Node.js not found on PATH; extension host disabled.	Không tìm thấy Node.js trong PATH; đã tắt extension host.
+Extension host idle	Extension host đang rảnh
+Activate	Kích hoạt
+Activating extension...	Đang kích hoạt tiện ích...
+Extension active	Tiện ích đang hoạt động
+Retry	Thử lại
+Opened {name}	Đã mở {name}
+Ran {name}	Đã chạy {name}
+Extension	Tiện ích
+Open Extension Page	Mở trang tiện ích
+EXTENSION	TIỆN ÍCH
+World Folder	Thư mục World
+My Packs	Pack của tôi
+My Packs ({n})	Pack của tôi ({n})
+Pack Links	Liên kết Pack
+Pack Links ({n})	Liên kết Pack ({n})
+New Pack	Pack mới
+Your Add-on Packs	Các Add-on Pack của bạn
+Manage every Behavior Pack and Resource Pack in this folder, test them in Minecraft, or export an .mcaddon file.	Quản lý mọi Behavior Pack và Resource Pack trong thư mục này, thử nghiệm trong Minecraft hoặc xuất ra file .mcaddon.
+Deploy to Game	Deploy vào Game
+Copy packs into Minecraft's com.mojang folder	Sao chép pack vào thư mục com.mojang của Minecraft
+Check Manifests	Kiểm tra Manifest
+Validate JSON syntax, UUIDs, and dependencies	Kiểm tra cú pháp JSON, UUID và các gói phụ thuộc
+Export .mcaddon	Xuất .mcaddon
+Bundle packs into a ready-to-share package	Đóng gói thành file sẵn sàng chia sẻ
+Open manifest	Mở manifest
+No Behavior or Resource Packs found in this folder yet.	Chưa tìm thấy Behavior hay Resource Pack nào trong thư mục này.
+Create New Pack	Tạo Pack mới
+Pack Links & Sync	Liên kết & Đồng bộ Pack
+Minecraft only loads a Behavior Pack and Resource Pack together when their manifest UUIDs and versions match. This page checks those links and fixes mismatches in one click.	Minecraft chỉ nạp Behavior Pack và Resource Pack cùng lúc khi UUID và phiên bản trong manifest khớp nhau. Trang này kiểm tra liên kết và sửa sai lệch chỉ với một cú nhấn.
+All pack links match. Minecraft will load your Behavior and Resource Packs together.	Mọi liên kết pack đều khớp. Minecraft sẽ nạp Behavior và Resource Pack cùng nhau.
+{n} link issue needs attention.	Có {n} lỗi liên kết cần xử lý.
+{n} link issues need attention.	Có {n} lỗi liên kết cần xử lý.
+No Behavior and Resource Pack pairs found yet. Create a linked BP + RP pair in New Pack.	Chưa có cặp Behavior và Resource Pack nào. Hãy tạo cặp BP + RP liên kết trong mục Pack mới.
+Go to New Pack	Đi tới Pack mới
+Synced	Đã đồng bộ
+Fix UUID	Sửa UUID
+Linked and matching ({ver}). Both packs load together in Minecraft.	Đã liên kết và khớp ({ver}). Cả hai pack sẽ được nạp cùng lúc trong Minecraft.
+Linked and matching. Both packs load together in Minecraft.	Đã liên kết và khớp. Cả hai pack sẽ được nạp cùng lúc trong Minecraft.
+Not linked yet. Click Link so enabling the Behavior Pack automatically loads its Resource Pack.	Chưa liên kết. Nhấn Liên kết để khi bật Behavior Pack sẽ tự động nạp Resource Pack đi kèm.
+Version mismatch between paired packs. Click Sync to match both manifests.	Phiên bản giữa hai pack không khớp. Nhấn Đồng bộ để khớp cả hai manifest.
+World JSON activates this Behavior Pack, but its paired Resource Pack is missing or outdated.	File JSON của world có bật Behavior Pack này, nhưng Resource Pack đi kèm bị thiếu hoặc đã cũ.
+Two packs share the same UUID, so Minecraft will skip one. Click Fix UUID to generate a fresh UUID.	Hai pack đang trùng UUID nên Minecraft sẽ bỏ qua một gói. Nhấn Sửa UUID để tạo UUID mới.
+This pack points to a pack UUID that is not in this folder.	Pack này trỏ tới một UUID không tồn tại trong thư mục hiện tại.
+Script API & Code Autocomplete	Script API & Gợi ý code
+Add official @minecraft/* modules to your Behavior Pack manifest, or download autocomplete types without creating a node_modules folder.	Thêm các module chính thức @minecraft/* vào manifest Behavior Pack, hoặc tải kiểu gợi ý code mà không cần tạo thư mục node_modules.
+Type cache: {kb} KB · 0 MB in project	Bộ nhớ đệm type: {kb} KB · 0 MB trong dự án
+Check Updates	Kiểm tra cập nhật
+In manifest	Đã có trong manifest
+Update Manifest	Cập nhật Manifest
+Add or update this module in your Behavior Pack manifest.json	Thêm hoặc cập nhật module này trong manifest.json của Behavior Pack
+Types ready	Type đã sẵn sàng
+Get Types	Tải Types
+Download autocomplete definitions into FluxCode's global cache	Tải định nghĩa gợi ý code vào bộ nhớ đệm dùng chung của FluxCode
+Core entities, blocks, worlds, events & system ticks.	Entity, block, world, sự kiện và system tick cốt lõi.
+Popup menus and dialog forms (ActionForm, ModalForm, MessageForm).	Menu bật lên và hộp thoại (ActionForm, ModalForm, MessageForm).
+Automated test suites and simulated players for GameTest.	Bộ kiểm thử tự động và người chơi giả lập cho GameTest.
+HTTP client requests for Bedrock Dedicated Server.	Gửi yêu cầu HTTP client cho Bedrock Dedicated Server.
+Server secrets, variables, and player transfer helpers (BDS).	Khóa bí mật, biến server và công cụ chuyển người chơi (BDS).
+Shared Bedrock Script API types, vectors, and errors.	Kiểu dùng chung, vector và lỗi của Bedrock Script API.
+Profiler watchdog and in-world debug shape rendering.	Bộ theo dõi hiệu năng và vẽ hình khối debug trong world.
+Generate clean manifest.json files with fresh UUIDs and the right engine version for your selected Minecraft channel.	Tạo file manifest.json chuẩn với UUID mới và phiên bản engine khớp kênh Minecraft đã chọn.
+Pack type	Loại pack
+BP + RP (Linked)	BP + RP (Liên kết)
+Behavior Pack	Behavior Pack
+Resource Pack	Resource Pack
+Generates linked Behavior and Resource folders with matching UUIDs.	Tạo thư mục Behavior và Resource liên kết sẵn với UUID khớp nhau.
+Generates a Behavior Pack for scripts, entities, recipes, or loot tables.	Tạo Behavior Pack cho script, entity, công thức hoặc loot table.
+Generates a Resource Pack for textures, models, UI, or sounds.	Tạo Resource Pack cho texture, model, giao diện hoặc âm thanh.
+Include Script API (JavaScript)	Kèm Script API (JavaScript)
+Adds @minecraft/server and a starter scripts/main.js file.	Thêm @minecraft/server và file mẫu scripts/main.js.
+Include UI Forms (@minecraft/server-ui)	Kèm Form giao diện (@minecraft/server-ui)
+Adds ActionFormData and ModalFormData support.	Thêm hỗ trợ ActionFormData và ModalFormData.
+Target engine: {ver} ({ch})	Engine mục tiêu: {ver} ({ch})
+Create Pack	Tạo Pack
+Open Studio	Mở Studio
+Antigravity & Google Flow	Antigravity & Google Flow
+Manage isolated Windows sessions for Antigravity and Google Flow, switch Sticky / Auto Rotate / Highest Credits mode, and check Flow credits.	Quản lý phiên Windows tách biệt cho Antigravity và Google Flow, chuyển đổi chế độ Sticky / Auto Rotate / Highest Credits và kiểm tra số dư credit Flow.
+Isolated Windows sessions saved for this agent without touching global logins.	Phiên Windows tách biệt lưu riêng cho agent này, không ảnh hưởng đăng nhập hệ thống.
+Pure-Rust multi-account router, Chrome session manager, credit check, and Flow MCP bridge.	Bộ định tuyến đa tài khoản thuần Rust, quản lý phiên Chrome, kiểm tra credit và cầu nối Flow MCP.
+Connect Flow MCP to agents	Kết nối Flow MCP với agent
+Sync with Antigravity account	Đồng bộ với tài khoản Antigravity
+Flow routing mode	Chế độ điều phối Flow
+Sticky	Cố định (Sticky)
+Auto Rotate	Tự động xoay vòng
+Highest Credits	Nhiều credit nhất
+Keeps every generation on one chosen profile for project continuity and steady pacing.	Giữ mọi lượt tạo trên một hồ sơ đã chọn để đảm bảo tính nhất quán và nhịp độ ổn định.
+Cycles ready profiles in order (akun1 -> akun2 -> ...) and skips accounts in cooldown.	Xoay vòng các hồ sơ sẵn sàng theo thứ tự (akun1 -> akun2 -> ...) và bỏ qua tài khoản đang chờ hồi.
+Picks the ready profile with the most cached Veo credits from the latest check.	Chọn hồ sơ sẵn sàng có nhiều credit Veo nhất theo lần kiểm tra gần nhất.
+Add Flow account	Thêm tài khoản Flow
+Check credits	Kiểm tra credit
+Opened browser for Flow profile {name}.	Đã mở trình duyệt cho hồ sơ Flow {name}.
+Total Flow credits: {total}	Tổng credit Flow: {total}
+Google Chrome not detected; install Google Chrome for full Flow login compatibility (fallback uses Edge/Brave).	Không tìm thấy Google Chrome; cài Google Chrome để đăng nhập Flow tương thích tốt nhất (mặc định dự phòng dùng Edge/Brave).
+No saved Flow profiles yet. Click Add Flow account to sign in with an isolated Chrome window.	Chưa có hồ sơ Flow nào được lưu. Nhấn Thêm tài khoản Flow để đăng nhập qua cửa sổ Chrome riêng.
+Not signed in	Chưa đăng nhập
+Chrome	Chrome
+{n} credits	{n} credit
+Cooldown	Đang chờ hồi
+Pin	Ghim
+Open login	Mở đăng nhập
+Video	Video
+{n} videos	{n} video
+{n} media items	{n} tệp đa phương tiện
+Open video	Mở video
+Show in folder	Mở trong thư mục
+Side by side	Song song
+Inline	Cùng dòng
+Full file	Toàn bộ file
+Changes only	Chỉ phần thay đổi
+Checking for a Git repository…	Đang kiểm tra Git repository…
+Commit the staged changes (Enter)	Commit các thay đổi đã stage (Enter)
+Discard All	Hủy tất cả
+Discard {n} files in {group}?	Hủy thay đổi của {n} file trong {group}?
+Merge Conflicts	Xung đột Merge
+Remove these files from the index and working tree.	Xóa các file này khỏi index và working tree.
+Restore the index and working tree to the last commit.	Khôi phục index và working tree về commit gần nhất.
+Restore the original merge conflict in the working tree.	Khôi phục trạng thái xung đột merge ban đầu trong working tree.
+Restore the working tree from the index.	Khôi phục working tree từ index.
+Running Git…	Đang chạy Git…
+Save or close the modified editor before discarding.	Hãy lưu hoặc đóng tab đã sửa trước khi hủy thay đổi.
+Show {n} more files	Hiện thêm {n} file nữa
+Switch to a branch before pushing or syncing.	Hãy chuyển sang một branch trước khi push hoặc sync.
+Untracked Files	File chưa theo dõi
+Untracked files will be deleted.	Các file chưa theo dõi sẽ bị xóa.
+Previous change	Thay đổi trước
+Next change	Thay đổi tiếp theo
+No textual changes to compare (binary file or unchanged content).	Không có thay đổi văn bản để so sánh (file nhị phân hoặc nội dung không đổi).
+Commit	Commit
+Commit All	Commit tất cả
+Commit (Sign Off)	Commit (Sign Off)
+Stage everything and commit	Stage tất cả và commit
+Enter a commit message.	Nhập nội dung commit.
+Resolve the merge conflicts before committing.	Hãy xử lý hết xung đột merge trước khi commit.
+There is no commit to amend.	Chưa có commit nào để amend.
+Stage changes or enter a new commit message to amend.	Hãy stage thay đổi hoặc nhập tin nhắn commit mới để amend.
+Stage changes before committing.	Hãy stage các thay đổi trước khi commit.
+There are no changes to commit.	Không có thay đổi nào để commit.
+Index	Index
+Index → Buffer	Index → Buffer
+File changed on disk. Your unsaved edits are preserved.	File trên đĩa đã thay đổi. Các chỉnh sửa chưa lưu của bạn vẫn được giữ nguyên.
+Conflict	Xung đột
+Working Tree	Working Tree
+List	Danh sách
+View as List	Xem dạng danh sách
+View as Tree	Xem dạng cây
+No commits yet.	Chưa có commit nào.
+View full diff	Xem toàn bộ diff
+No changed files.	Không có file nào thay đổi.
+No changes.	Không có thay đổi.
+Publish Branch	Đẩy nhánh lên remote
+Upstream unavailable	Chưa có upstream
+Hunk {n}/{total}	Đoạn {n}/{total}
+Previous hunk	Đoạn trước
+Next hunk	Đoạn tiếp theo
+Hunk updated.	Đã cập nhật đoạn thay đổi.
+Stage Hunk	Stage đoạn này
+Unstage Hunk	Unstage đoạn này
+Save Resolution	Lưu cách xử lý
+Choose a resolution for every conflict first.	Hãy chọn cách xử lý cho mọi xung đột trước.
+Conflict resolution saved and staged.	Đã lưu xử lý xung đột và stage file.
+Save unsaved editors before changing Git branches or files.	Hãy lưu các tab đang sửa trước khi chuyển branch hoặc đổi file Git.
+The diff is too large to preview.	Diff quá lớn để xem trước.
+Git helper failed. Refresh to check the result: {error}	Trình hỗ trợ Git gặp lỗi. Làm mới để kiểm tra kết quả: {error}
+The untracked file is too large to preview.	File chưa theo dõi quá lớn để xem trước.
+The diff changed. Reopen it before staging or unstaging a hunk.	Diff đã thay đổi. Hãy mở lại trước khi stage hoặc unstage đoạn thay đổi.
+The conflict changed. Reopen it before saving the resolution.	Xung đột đã thay đổi. Hãy mở lại trước khi lưu cách xử lý.
+Conflict resolution was saved, but staging failed: {error}	Đã lưu xử lý xung đột, nhưng stage thất bại: {error}
+The selected files changed. Review Source Control and try again.	Các file đã chọn vừa thay đổi. Kiểm tra lại Source Control và thử lại.
+Discard untracked files individually inside nested repositories.	Hãy xóa từng file chưa theo dõi bên trong các repository lồng nhau.
+Discard or stage the working tree changes to these files first.	Hãy hủy hoặc stage thay đổi trên working tree của các file này trước.
+Configure Git user.name and user.email before committing.	Hãy cấu hình Git user.name và user.email trước khi commit.
+The remote branch has new commits. Pull or Sync before pushing again.	Branch trên remote có commit mới. Hãy Pull hoặc Sync trước khi push lại.
+Check Git credentials or your SSH connection in a terminal, then retry.	Kiểm tra thông tin đăng nhập Git hoặc kết nối SSH trong terminal rồi thử lại.
+No Git remote is configured. Add a remote before fetching, pulling, or pushing.	Chưa cấu hình Git remote nào. Hãy thêm remote trước khi fetch, pull hoặc push.
+Switch to a branch before pulling, pushing, or syncing.	Hãy chuyển sang một branch trước khi pull, push hoặc sync.
+Resolve and finish the merge, or abort it before using the remote.	Hãy giải quyết và hoàn tất merge, hoặc hủy merge trước khi dùng remote.
+This branch has no upstream. Set one or publish the branch before pulling.	Branch này chưa có upstream. Hãy đặt upstream hoặc đẩy nhánh lên trước khi pull.
+Pull left unresolved conflicts. Resolve them before continuing.	Pull để lại xung đột chưa giải quyết. Hãy xử lý xong trước khi tiếp tục.
+Create a commit before publishing this branch.	Hãy tạo ít nhất một commit trước khi đẩy nhánh lên remote.
+No origin remote is configured. Set the branch upstream before pushing.	Chưa cấu hình remote origin. Hãy đặt upstream cho branch trước khi push.
+Fetching preview…	Đang tải xem trước…
+Copy link	Sao chép liên kết
+Open link	Mở liên kết
+Link preview	Xem trước liên kết
+Dismiss preview	Đóng xem trước
+Paste Gemini API key	Dán Gemini API key
+Choose login method…	Chọn phương thức đăng nhập…
+Sign in required	Yêu cầu đăng nhập
+{name}: click to manage login or switch account	{name}: nhấn để quản lý đăng nhập hoặc đổi tài khoản
+Log in with Google	Đăng nhập bằng Google
+Opens your system default browser so you can pick your Google account.	Mở trình duyệt mặc định của hệ thống để bạn chọn tài khoản Google.
+Log in with Gemini Enterprise	Đăng nhập bằng Gemini Enterprise
+Sign in with a Google Workspace or Gemini Enterprise account in your browser.	Đăng nhập bằng tài khoản Google Workspace hoặc Gemini Enterprise trên trình duyệt.
+Gemini API key	Gemini API key
+Use an isolated Gemini Developer API key for this profile.	Dùng Gemini Developer API key tách biệt cho hồ sơ này.
+Gemini Enterprise Agent Platform	Gemini Enterprise Agent Platform
+Use Application Default Credentials on this PC.	Dùng Application Default Credentials trên máy này.
+Sign in with default browser	Đăng nhập bằng trình duyệt mặc định
+Authenticates with the agent's native sign-in flow.	Xác thực bằng luồng đăng nhập gốc của agent.
+Sign in to {name}	Đăng nhập vào {name}
+Profile: {profile} · opens your default browser account picker	Hồ sơ: {profile} · mở trình chọn tài khoản ở trình duyệt mặc định
+Waiting for sign-in in your default browser…	Đang chờ hoàn tất đăng nhập trên trình duyệt mặc định…
+Save key	Lưu key
+Or switch back to your already signed-in default profile:	Hoặc chuyển về hồ sơ mặc định đã đăng nhập sẵn:
+Use default account	Dùng tài khoản mặc định
+Sign in above to run queued messages	Đăng nhập ở trên để chạy các tin nhắn đang đợi
+No email detected yet	Chưa phát hiện email nào
+Use	Sử dụng
+Sign in / Switch login	Đăng nhập / Đổi tài khoản
+Synced with real Antigravity profiles. Choose Google Default Browser, Gemini Enterprise, or API key login per profile.	Đã đồng bộ với hồ sơ Antigravity thật. Chọn đăng nhập Trình duyệt Google mặc định, Gemini Enterprise hoặc API key cho từng hồ sơ.
+Default browser	Trình duyệt mặc định
+Isolated Chrome	Chrome tách biệt
+Opened Google Flow in your default browser for {name}.	Đã mở Google Flow trong trình duyệt mặc định cho {name}.
+Flow login browser	Trình duyệt đăng nhập Flow
+Opens Google Flow in your system default browser so you can pick any signed-in Google account.	Mở Google Flow bằng trình duyệt mặc định của hệ thống để bạn chọn tài khoản Google đã đăng nhập.
+Opens an isolated Chrome profile window for multi-account Flow automation.	Mở cửa sổ hồ sơ Chrome tách biệt để tự động hóa Flow đa tài khoản.
+Loading extension UI...	Đang tải giao diện tiện ích...
+Commands & Output	Lệnh & Kết quả
+Reload View	Tải lại giao diện
+Extension view failed to load.	Không tải được giao diện tiện ích.
+Git: Checkout Branch or Tag	Git: Checkout Branch hoặc Tag
+Git: Branches, Tags, Remotes and Stashes	Git: Branch, Tag, Remote và Stash
+Git: Show Current File History	Git: Hiện lịch sử file hiện tại
+Enter the new branch name	Nhập tên branch mới
+Enter the new tag name	Nhập tên tag mới
+Enter the new name for the current branch	Nhập tên mới cho branch hiện tại
+Enter a stash message or press Enter to use the default	Nhập mô tả stash hoặc nhấn Enter để dùng mặc định
+Enter a remote name followed by its URL	Nhập tên remote kèm theo URL
+Enter a commit hash to cherry-pick	Nhập mã hash commit để cherry-pick
+Type drop to permanently delete this stash	Gõ drop để xóa vĩnh viễn stash này
+Enter a folder path for the new worktree	Nhập đường dẫn thư mục cho worktree mới
+Enter a name to continue.	Nhập tên để tiếp tục.
+Enter both a remote name and URL.	Nhập đầy đủ cả tên remote và URL.
+Enter a hexadecimal commit hash.	Nhập mã hash commit dạng thập lục phân.
+Select a stash first.	Hãy chọn một stash trước.
+Type drop to confirm.	Gõ drop để xác nhận.
+Enter a folder path.	Nhập đường dẫn thư mục.
+Select a Git ref	Chọn ref Git
+Checkout Branch or Tag	Checkout Branch hoặc Tag
+Rename Current Branch	Đổi tên branch hiện tại
+Delete Merged Branch	Xóa branch đã merge
+Merge into Current Branch	Merge vào branch hiện tại
+Rebase Current Branch	Rebase branch hiện tại
+Abort Merge	Hủy Merge
+Abort Rebase	Hủy Rebase
+Continue Rebase	Tiếp tục Rebase
+Abort Cherry-pick	Hủy Cherry-pick
+Continue Cherry-pick	Tiếp tục Cherry-pick
+Cherry-pick Commit	Cherry-pick Commit
+Create Tag	Tạo Tag
+Delete Local Tag	Xóa Tag cục bộ
+Stash Changes (Include Untracked)	Stash thay đổi (kèm file chưa theo dõi)
+Apply Stash	Áp dụng Stash
+Pop Stash	Lấy và xóa Stash (Pop)
+Drop Stash	Xóa Stash
+Add Remote	Thêm Remote
+Remove Remote	Xóa Remote
+Set Branch Upstream	Đặt Upstream cho Branch
+Create Worktree	Tạo Worktree
+Open Worktree	Mở Worktree
+Remove Worktree	Xóa Worktree
+Create new branch…	Tạo branch mới…
+Create new branch from…	Tạo branch mới từ…
+Checkout detached…	Checkout detached…
+Open a file in this Git repository first.	Hãy mở một file trong Git repository này trước.
+Open a Git repository first.	Hãy mở một Git repository trước.
+Choose a Git operation	Chọn thao tác Git
+Select a branch or tag to checkout	Chọn branch hoặc tag để checkout
+Select the starting branch or tag	Chọn branch hoặc tag gốc
+Select a ref for detached checkout	Chọn ref cho detached checkout
+Select a stash	Chọn một stash
+Select a remote to remove	Chọn remote cần xóa
+Select a worktree	Chọn một worktree
+Select a commit to view the file diff	Chọn commit để xem diff của file
+Git operation completed.	Thao tác Git hoàn tất.
+Loading Git refs…	Đang tải danh sách ref Git…
+No matching items.	Không có mục nào khớp.
+Staged Changes	Thay đổi đã Stage
+Committing…	Đang commit…
+Committed	Đã commit
+Pushing…	Đang push…
+Committed and pushed	Đã commit và push
+Syncing…	Đang đồng bộ…
+Discarding…	Đang hủy thay đổi…
+Unstaging…	Đang unstage…
+Staging…	Đang stage…
+Initializing…	Đang khởi tạo…
+Fetching…	Đang fetch…
+Pulling…	Đang pull…
+Discard	Hủy bỏ
+Stage	Stage
+Unstage	Unstage
+Graph	Đồ thị
+SQLite header truncated · {size} · showing the bytes	Header SQLite bị cắt · {size} · đang hiển thị byte thô
+SQLite database · {size} · unreadable page size, showing the bytes	Cơ sở dữ liệu SQLite · {size} · không đọc được kích thước trang, đang hiển thị byte thô
+Settings...	Cài đặt...
+Hide FluxCode	Ẩn FluxCode
+Quit FluxCode	Thoát FluxCode
+Auto Save	Tự động lưu
+Quick Open...	Mở nhanh...
+WizTree	WizTree
+Toggle AI Agent	Ẩn/hiện AI Agent
+Show Output	Hiện Output
+Show Problems	Hiện Vấn đề
+Toggle Preview	Ẩn/hiện Xem trước
+Word Wrap	Xuống dòng tự động
+Line Numbers	Số dòng
+Liquid Glass	Liquid Glass
+Color Theme...	Theme màu...
+Icon Theme...	Bộ icon...
+Next Icon Theme	Bộ icon tiếp theo
+Full Screen	Toàn màn hình
+Go to Line...	Đi tới dòng...
+Show Run View	Hiện giao diện Chạy
+Window	Cửa sổ
+Minimize	Thu nhỏ
+Go to File (Cmd+P)	Đi tới File (Cmd+P)
+Command Prompt	Command Prompt
+PowerShell	PowerShell
+Git Bash	Git Bash
+Bash	Bash
+Zsh	Zsh
+Shell (sh)	Shell (sh)
+Launch Profile…	Mở hồ sơ shell…
+Set Default: {0}	Đặt làm mặc định: {0}
+Default terminal: {0}	Terminal mặc định: {0}
+Rename Terminal…	Đổi tên Terminal…
+Duplicate Terminal	Nhân bản Terminal
+Kill Terminal	Đóng Terminal
+Stop (Shift+F5 or Ctrl+C)	Dừng (Shift+F5 hoặc Ctrl+C)
+Copy selection (Ctrl+C)	Sao chép vùng chọn (Ctrl+C)
+Clear	Xóa sạch
+Maximize Panel Size	Phóng to Panel
+Restore Panel Size	Khôi phục cỡ Panel
+Close Panel	Đóng Panel
+MCP '{name}' switched from localhost to 127.0.0.1:{port}	MCP '{name}' đã chuyển từ localhost sang 127.0.0.1:{port}
+MCP '{name}' paused automatically ({detail}); it will reconnect once available	MCP '{name}' tự động tạm dừng ({detail}); sẽ kết nối lại khi khả dụng
+MCP '{name}' is back online and reconnected	MCP '{name}' đã hoạt động và kết nối lại
+Repaired invalid MCP config JSON automatically	Đã tự động sửa lỗi cú pháp JSON cấu hình MCP
+MCP '{name}' skipped for this session after failing to start	Đã bỏ qua MCP '{name}' trong phiên này vì khởi động thất bại
+{0}. Restarting session and retrying your message…	{0}. Đang khởi động lại phiên và gửi lại tin nhắn của bạn…
+{name} closed before initialization finished.	{name} đã đóng trước khi khởi tạo xong.
+{name} didn't respond while starting. Try sending your message again.	{name} không phản hồi khi khởi động. Hãy thử gửi lại tin nhắn.
+{name} disconnected: restarting session and resending…	{name} bị ngắt kết nối: đang khởi động lại phiên và gửi lại…
+{name} stopped responding.	{name} ngừng phản hồi.
+{name} stopped responding after being idle: restarting session and resending…	{name} ngừng phản hồi sau khi nhàn rỗi: đang khởi động lại phiên và gửi lại…
+{name} stopped before receiving your message.	{name} đã dừng trước khi nhận tin nhắn của bạn.
+{name} closed while sending your message.	{name} đã đóng trong lúc gửi tin nhắn của bạn.
+{name} stopped after not responding to cancel.	{name} đã bị dừng do không phản hồi lệnh hủy.
+{name} returned an empty session.	{name} trả về một phiên trống.
+{name} started without returning a session ID.	{name} đã chạy nhưng không trả về mã phiên.
+{name} is starting…	{name} đang khởi động…
+{name} is thinking…	{name} đang suy nghĩ…
+Paste API key	Dán API key
+API key	API key
+API key…	API key…
+OpenCode API key	OpenCode API key
+OpenCode API key…	OpenCode API key…
+OpenCode CLI login	Đăng nhập OpenCode CLI
+Add API key profile…	Thêm hồ sơ API key…
+OpenCode API key profiles.	Các hồ sơ OpenCode API key.
+Synced Antigravity profiles.	Hồ sơ Antigravity đã đồng bộ.
+Multi-account Flow sessions and credits.	Phiên và credit Flow đa tài khoản.
+Google Flow MCP	Google Flow MCP
+Set OpenCode API key	Đặt OpenCode API key
+{name}: API key {mask}	{name}: API key {mask}
+No key	Chưa có key
+Signing in…	Đang đăng nhập…
+Sign in…	Đăng nhập…
+gflow CLI ready	gflow CLI đã sẵn sàng
+gflow CLI not found	Không tìm thấy gflow CLI
+Google Chrome detected	Đã phát hiện Google Chrome
+Built-in Chromium ready	Chromium tích hợp sẵn sàng
+Fallback browser	Trình duyệt dự phòng
+{ready}/{total} ready	{ready}/{total} sẵn sàng
+Built-in	Tích hợp sẵn
+Output folder	Thư mục đầu ra
+Open Flow web	Mở web Flow
+Checking Flow credits…	Đang kiểm tra credit Flow…
+Verify	Xác minh
+Expired	Hết hạn
+Flow session verified.	Đã xác minh phiên Flow.
+Flow session is not authenticated. Click Sign in.	Phiên Flow chưa được xác thực. Nhấn Đăng nhập.
+Opening Flow sign-in window for {name}… Complete login in the browser.	Đang mở cửa sổ đăng nhập Flow cho {name}… Hoàn tất đăng nhập trong trình duyệt.
+Verifying Flow session for {name}…	Đang xác minh phiên Flow cho {name}…
+Uses Google Chrome when installed, otherwise gflow's built-in Chromium.	Dùng Google Chrome nếu đã cài, nếu không sẽ dùng Chromium tích hợp của gflow.
+Uses Google Chrome directly for Flow sign-in and cookie capture.	Dùng trực tiếp Google Chrome để đăng nhập Flow và lưu cookie.
+Uses gflow's isolated built-in Chromium browser.	Dùng trình duyệt Chromium tích hợp tách biệt của gflow.
+Google Chrome is not installed on this PC. Switch to Auto or Built-in to sign in with gflow's bundled Chromium.	Google Chrome chưa được cài trên máy này. Chuyển sang Tự động hoặc Tích hợp sẵn để đăng nhập qua Chromium đi kèm của gflow.
+No saved Flow profiles yet. Click Add Flow account to sign in and verify a session on flow.google.com.	Chưa có hồ sơ Flow nào được lưu. Nhấn Thêm tài khoản Flow để đăng nhập và xác minh phiên trên flow.google.com.
+No saved Flow profiles yet. Install gflow-cli and click Add Flow account to sign in.	Chưa có hồ sơ Flow nào được lưu. Cài gflow-cli rồi nhấn Thêm tài khoản Flow để đăng nhập.
+Show status bar	Hiện thanh trạng thái
+Show the bottom status bar.	Hiển thị thanh trạng thái ở phía dưới.
+Show breadcrumbs	Hiện đường dẫn breadcrumbs
+Show the file path breadcrumbs above the editor.	Hiển thị thanh đường dẫn file phía trên trình soạn thảo.
+Show tab close button	Hiện nút đóng tab
+Show the close button on inactive tabs.	Hiển thị nút đóng trên các tab không hoạt động.
+Line height	Chiều cao dòng
+Line height multiplier of the editor.	Hệ số giãn dòng của trình soạn thảo.
+Show activity bar	Hiện thanh công cụ bên
+Show the side activity bar.	Hiển thị thanh biểu tượng ở cạnh bên.
+Compact mode	Chế độ thu gọn
+Hide the activity bar, status bar, and breadcrumbs for more editor space.	Ẩn thanh biểu tượng bên, thanh trạng thái và breadcrumbs để tăng diện tích soạn thảo.
+Choose the agent ({name})	Chọn agent ({name})
+ACP optimizer ({state}): adaptive Working Set trimming, EcoQoS when idle, lossless delta context, and frame-paced streaming.	Trình tối ưu ACP ({state}): cắt giảm Working Set thích ứng, EcoQoS khi nhàn rỗi, ngữ cảnh delta không mất dữ liệu và streaming khớp khung hình.
+{name} · click to open	{name} · nhấn để mở
+Choose Icon Theme	Chọn bộ icon
+Choose Color Theme	Chọn theme màu
+Minecraft Bedrock Studio	Minecraft Bedrock Studio
+Open a folder or world to inspect Behavior & Resource Packs.	Mở thư mục hoặc world để kiểm tra Behavior & Resource Pack.
+Annotate over workspace	Vẽ chú thích trên workspace
+Copy annotated PNG to clipboard	Sao chép ảnh PNG đã chú thích vào clipboard
+Save annotated PNG ({name})	Lưu ảnh PNG đã chú thích ({name})
+Copied annotated PNG ({w}x{h})	Đã sao chép ảnh PNG đã chú thích ({w}x{h})
+Couldn't export PNG: {e}	Không xuất được PNG: {e}
+Minecraft Bedrock NBT (v{ver}) · {size} · edit values and press Ctrl+S to save back to binary	Minecraft Bedrock NBT (v{ver}) · {size} · sửa giá trị rồi nhấn Ctrl+S để lưu lại thành file nhị phân
+Minecraft Bedrock NBT · {size} · edit values and press Ctrl+S to save back to binary	Minecraft Bedrock NBT · {size} · sửa giá trị rồi nhấn Ctrl+S để lưu lại thành file nhị phân
+Minecraft Java NBT (gzip) · {size} · edit values and press Ctrl+S to save back to binary	Minecraft Java NBT (gzip) · {size} · sửa giá trị rồi nhấn Ctrl+S để lưu lại thành file nhị phân
+Minecraft Java NBT · {size} · edit values and press Ctrl+S to save back to binary	Minecraft Java NBT · {size} · sửa giá trị rồi nhấn Ctrl+S để lưu lại thành file nhị phân
+Bedrock LevelDB table · {size} · {keys} keys ({nbt} decoded NBT), read only	Bảng LevelDB Bedrock · {size} · {keys} khóa ({nbt} NBT đã giải mã), chỉ đọc
+Bedrock LevelDB log · {size} · {keys} entries ({nbt} decoded NBT), read only	Nhật ký LevelDB Bedrock · {size} · {keys} mục ({nbt} NBT đã giải mã), chỉ đọc
+Select Color Theme (type to filter)	Chọn theme màu (gõ để lọc)
+Select File Icon Theme (type to filter)	Chọn bộ icon file (gõ để lọc)
+No matching color theme.	Không có theme màu nào khớp.
+No matching file icon theme.	Không có bộ icon file nào khớp.
+-- table {name}: {n}{approx} rows\n	-- bảng {name}: {n}{approx} dòng\n

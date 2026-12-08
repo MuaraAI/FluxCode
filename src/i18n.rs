@@ -222,6 +222,7 @@ mod tests {
             );
         }
         assert_eq!(vi.get("Settings"), Some(&"Cài đặt"));
+        assert!(vi.get("Compact mode").is_some_and(|s| *s != "Compact mode"));
     }
 
     #[test]
