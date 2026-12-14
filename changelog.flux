@@ -31,6 +31,8 @@ Fullscreen agent chat hides the file explorer and puts chat history on the left.
 **Steadier theme tests**: the tests that change the theme (palette, fade and glass) no longer fail at random when they run in parallel. Nothing changes in the app itself. ([#192](https://github.com/MuaraAI/FluxCode/pull/192))
 
 **Source Control freeze fix**: refreshing Source Control no longer blocks the UI while it processes a workspace with a very large number of untracked files. A fully untracked folder now shows as one entry instead of listing every file inside it. ([#190](https://github.com/MuaraAI/FluxCode/pull/190))
+
+**Local history**: before a save or an agent edit overwrites a file, FluxCode keeps the previous version (up to 30 per file, files up to 1 MB). Use **File: Open Local History** to compare a version with the file on disk, or **File: Restore From Local History** to put it back. ([#201](https://github.com/MuaraAI/FluxCode/pull/201))
 @id
 **Terminal Linux**: perintah interaktif kini bisa menampilkan prompt kata sandi dan menerima input tanpa menampilkannya saat program meminta. ([#185](https://github.com/MuaraAI/FluxCode/pull/185))
 
@@ -49,6 +51,8 @@ Mode chat agen layar penuh menyembunyikan penjelajah file dan menampilkan riwaya
 **Test tema lebih stabil**: test yang mengubah tema (palet, transisi, dan glass) tidak lagi gagal acak saat dijalankan paralel. Tidak ada perubahan di aplikasinya. ([#192](https://github.com/MuaraAI/FluxCode/pull/192))
 
 **Perbaikan macet Source Control**: refresh Source Control tidak lagi menahan UI saat memproses workspace dengan sangat banyak file untracked. Folder yang seluruhnya untracked kini tampil sebagai satu entri, bukan daftar semua file di dalamnya. ([#190](https://github.com/MuaraAI/FluxCode/pull/190))
+
+**Riwayat lokal**: sebelum file ditimpa saat disimpan atau diedit agen, FluxCode menyimpan versi sebelumnya (maksimal 30 per file, untuk file sampai 1 MB). Pakai **File: Buka Riwayat Lokal** untuk membandingkan versi lama dengan file di disk, atau **File: Pulihkan dari Riwayat Lokal** untuk mengembalikannya. ([#201](https://github.com/MuaraAI/FluxCode/pull/201))
 
 @release 2026-12-07
 @title en: Compact assistant UI, Free Plan label, working Google Flow, Screentone wallpaper, and menubar hover fix
