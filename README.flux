@@ -195,6 +195,10 @@ Latest pre-release: [Releases](https://github.com/MuaraAI/FluxCode/releases) (ve
 | Windows Portable | `...-windows-x64.zip` | Extract and run `FluxCode.exe` |
 | macOS (preview) | `...-macos-universal.dmg` | Drag to Applications (**Open Anyway** once) |
 | Linux (x64, Vulkan) | `...-linux-x64.tar.gz` | Extract and run `./install.sh` |
+| Linux AppImage (x64, Vulkan) | `FluxCode-<tag>-linux-x64.AppImage` | `chmod +x` it and run it (needs FUSE) |
+| Nix (x86_64-linux) | `nix run github:MuaraAI/FluxCode` | Runs the prebuilt release, patched for Nix |
+
+Linux builds come from an Ubuntu 22.04 runner and need glibc 2.35 or newer. The AppImage and the Nix build do not update themselves: FluxCode shows a link to the new release instead. The flake pins one release (now `v0.0.1-pre.17`) and is updated by hand. On a distro other than NixOS, the Nix build may not find your Vulkan driver.
 @id
 ## Unduh
 
@@ -206,6 +210,10 @@ Pre-release terbaru: [Releases](https://github.com/MuaraAI/FluxCode/releases) (r
 | Windows Portable | `...-windows-x64.zip` | Ekstrak lalu jalankan `FluxCode.exe` |
 | macOS (preview) | `...-macos-universal.dmg` | Tarik ke Applications (**Open Anyway** sekali) |
 | Linux (x64, Vulkan) | `...-linux-x64.tar.gz` | Ekstrak lalu jalankan `./install.sh` |
+| Linux AppImage (x64, Vulkan) | `FluxCode-<tag>-linux-x64.AppImage` | `chmod +x` lalu jalankan (butuh FUSE) |
+| Nix (x86_64-linux) | `nix run github:MuaraAI/FluxCode` | Menjalankan rilis prebuilt yang sudah di-patch untuk Nix |
+
+Build Linux dibuat di runner Ubuntu 22.04 dan butuh glibc 2.35 atau lebih baru. AppImage dan build Nix tidak bisa update sendiri: FluxCode menampilkan link ke rilis baru. Flake ini mengunci satu rilis (sekarang `v0.0.1-pre.17`) dan diperbarui manual. Di distro selain NixOS, build Nix mungkin tidak menemukan driver Vulkan.
 
 @en
 ## Shortcuts
