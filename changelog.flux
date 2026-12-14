@@ -32,7 +32,7 @@ Fullscreen agent chat hides the file explorer and puts chat history on the left.
 
 **Source Control freeze fix**: refreshing Source Control no longer blocks the UI while it processes a workspace with a very large number of untracked files. A fully untracked folder now shows as one entry instead of listing every file inside it. ([#190](https://github.com/MuaraAI/FluxCode/pull/190))
 
-**Linux AppImage and Nix**: releases also ship `FluxCode-<tag>-linux-x64.AppImage`, and `nix run github:MuaraAI/FluxCode` runs the prebuilt release. Both run from a read-only place, so when a new build is out FluxCode offers a Download button that opens the release page instead of Restart. ([#199](https://github.com/MuaraAI/FluxCode/pull/199))
+**Nix and AppImage on Linux**: `nix run github:MuaraAI/FluxCode` runs the prebuilt release, and `packaging/linux/appimage.sh` turns a release binary into an AppImage (releases do not ship one yet). Both run from a read-only place, so when a new build is out FluxCode offers a Download button that opens the release page instead of Restart. ([#199](https://github.com/MuaraAI/FluxCode/pull/199))
 @id
 **Terminal Linux**: perintah interaktif kini bisa menampilkan prompt kata sandi dan menerima input tanpa menampilkannya saat program meminta. ([#185](https://github.com/MuaraAI/FluxCode/pull/185))
 
@@ -52,7 +52,7 @@ Mode chat agen layar penuh menyembunyikan penjelajah file dan menampilkan riwaya
 
 **Perbaikan macet Source Control**: refresh Source Control tidak lagi menahan UI saat memproses workspace dengan sangat banyak file untracked. Folder yang seluruhnya untracked kini tampil sebagai satu entri, bukan daftar semua file di dalamnya. ([#190](https://github.com/MuaraAI/FluxCode/pull/190))
 
-**AppImage dan Nix untuk Linux**: rilis kini juga menyertakan `FluxCode-<tag>-linux-x64.AppImage`, dan `nix run github:MuaraAI/FluxCode` menjalankan rilis prebuilt. Keduanya berjalan dari lokasi read-only, jadi saat ada build baru FluxCode menampilkan tombol Unduh yang membuka halaman rilis, bukan Mulai ulang. ([#199](https://github.com/MuaraAI/FluxCode/pull/199))
+**Nix dan AppImage untuk Linux**: `nix run github:MuaraAI/FluxCode` menjalankan rilis prebuilt, dan `packaging/linux/appimage.sh` mengubah binary rilis jadi AppImage (rilis belum menyertakannya). Keduanya berjalan dari lokasi read-only, jadi saat ada build baru FluxCode menampilkan tombol Unduh yang membuka halaman rilis, bukan Mulai ulang. ([#199](https://github.com/MuaraAI/FluxCode/pull/199))
 
 @release 2026-12-07
 @title en: Compact assistant UI, Free Plan label, working Google Flow, Screentone wallpaper, and menubar hover fix
