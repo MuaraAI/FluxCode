@@ -56,6 +56,7 @@ mod theme_menu;
 mod ui;
 mod update;
 mod viewer;
+mod vscode_import;
 mod whatsnew;
 mod wintitle;
 mod wiztree;

@@ -33,6 +33,16 @@ Fullscreen agent chat hides the file explorer and puts chat history on the left.
 **Source Control freeze fix**: refreshing Source Control no longer blocks the UI while it processes a workspace with a very large number of untracked files. A fully untracked folder now shows as one entry instead of listing every file inside it. ([#190](https://github.com/MuaraAI/FluxCode/pull/190))
 
 **Local history**: before a save or an agent edit overwrites a file, FluxCode keeps the previous version (up to 30 per file, files up to 1 MB). Use **File: Open Local History** to compare a version with the file on disk, or **File: Restore From Local History** to put it back. ([#201](https://github.com/MuaraAI/FluxCode/pull/201))
+
+**Hot exit**: unsaved tabs come back after you quit FluxCode or it crashes. Edits are backed up a second after you stop typing. On the next start each one reopens with your text, marked unsaved, even if the file changed on disk or was deleted. Save to keep the text, or use Revert File or close the tab to drop it. ([#200](https://github.com/MuaraAI/FluxCode/pull/200))
+
+**Open VSX**: Settings > Editor > Extension store lets the Marketplace tab search and install from Open VSX instead of the Visual Studio Marketplace. The Visual Studio Marketplace stays the default. ([#197](https://github.com/MuaraAI/FluxCode/pull/197))
+
+**Import settings from VS Code**: `Preferences: Import Settings from VS Code` in the command palette (or Settings > Editor > Import) copies your font, tab size, word wrap, line numbers, auto save, layout and color theme from VS Code, Cursor or VSCodium, whichever you saved last. It runs only when you ask, and settings FluxCode does not have are skipped. Extensions are not installed. ([#198](https://github.com/MuaraAI/FluxCode/pull/198))
+
+**Liquid glass is off by default**: new installs start with solid panels, an opaque window and a still highlight in menus, tabs and lists. Turning Liquid glass on in Settings > Appearance brings back the translucent panels and the gliding highlight together. Settings you already saved keep their value. ([#195](https://github.com/MuaraAI/FluxCode/pull/195))
+
+**Checked updates**: before installing an update, FluxCode checks the downloaded file against the SHA-256 that GitHub lists for that release file. If they don't match, the file is deleted and nothing is installed. ([#196](https://github.com/MuaraAI/FluxCode/pull/196))
 @id
 **Terminal Linux**: perintah interaktif kini bisa menampilkan prompt kata sandi dan menerima input tanpa menampilkannya saat program meminta. ([#185](https://github.com/MuaraAI/FluxCode/pull/185))
 
@@ -53,6 +63,16 @@ Mode chat agen layar penuh menyembunyikan penjelajah file dan menampilkan riwaya
 **Perbaikan macet Source Control**: refresh Source Control tidak lagi menahan UI saat memproses workspace dengan sangat banyak file untracked. Folder yang seluruhnya untracked kini tampil sebagai satu entri, bukan daftar semua file di dalamnya. ([#190](https://github.com/MuaraAI/FluxCode/pull/190))
 
 **Riwayat lokal**: sebelum file ditimpa saat disimpan atau diedit agen, FluxCode menyimpan versi sebelumnya (maksimal 30 per file, untuk file sampai 1 MB). Pakai **File: Buka Riwayat Lokal** untuk membandingkan versi lama dengan file di disk, atau **File: Pulihkan dari Riwayat Lokal** untuk mengembalikannya. ([#201](https://github.com/MuaraAI/FluxCode/pull/201))
+
+**Hot exit**: tab yang belum disimpan muncul lagi setelah FluxCode ditutup atau crash. Editan dicadangkan satu detik setelah kamu berhenti mengetik. Saat FluxCode dibuka lagi, tiap tab kembali dengan teksmu dan tetap bertanda belum disimpan, walaupun file-nya sudah berubah di disk atau dihapus. Simpan untuk memakai teks itu, atau pakai Kembalikan File atau tutup tab-nya untuk membuangnya. ([#200](https://github.com/MuaraAI/FluxCode/pull/200))
+
+**Open VSX**: Settings > Editor > Toko ekstensi membuat tab Marketplace mencari dan memasang ekstensi dari Open VSX, bukan dari Visual Studio Marketplace. Visual Studio Marketplace tetap jadi bawaan. ([#197](https://github.com/MuaraAI/FluxCode/pull/197))
+
+**Impor pengaturan dari VS Code**: `Preferensi: Impor Pengaturan dari VS Code` di command palette (atau Pengaturan > Editor > Impor) menyalin font, ukuran tab, word wrap, nomor baris, auto save, tata letak, dan tema warna dari VS Code, Cursor, atau VSCodium, mana yang terakhir kamu simpan. Hanya jalan saat kamu minta, dan pengaturan yang tidak ada di FluxCode dilewati. Extension tidak ikut dipasang. ([#198](https://github.com/MuaraAI/FluxCode/pull/198))
+
+**Liquid glass mati secara default**: instalasi baru mulai dengan panel solid, jendela tidak transparan, dan highlight diam di menu, tab, dan daftar. Menyalakan Liquid glass di Settings > Appearance mengembalikan panel tembus pandang dan highlight yang meluncur sekaligus. Setting yang sudah tersimpan tetap seperti sebelumnya. ([#195](https://github.com/MuaraAI/FluxCode/pull/195))
+
+**Update dicek dulu**: sebelum memasang update, FluxCode mencocokkan file unduhan dengan SHA-256 yang dicantumkan GitHub untuk file rilis itu. Kalau tidak cocok, file dihapus dan tidak ada yang dipasang. ([#196](https://github.com/MuaraAI/FluxCode/pull/196))
 
 @release 2026-12-07
 @title en: Compact assistant UI, Free Plan label, working Google Flow, Screentone wallpaper, and menubar hover fix
