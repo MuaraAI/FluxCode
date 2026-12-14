@@ -634,6 +634,29 @@ pub(crate) fn cannot_self_update() -> bool {
     })
 }
 
+/// The path to store in agent configs: inside an AppImage the binary sits in a mount that changes every launch.
+pub(crate) fn launch_exe() -> Option<PathBuf> {
+    let exe = std::env::current_exe().ok()?;
+    Some(stable_exe(
+        exe,
+        std::env::var_os("APPIMAGE").as_deref(),
+        std::env::var_os("APPDIR").as_deref(),
+    ))
+}
+
+fn stable_exe(
+    exe: PathBuf,
+    appimage: Option<&std::ffi::OsStr>,
+    appdir: Option<&std::ffi::OsStr>,
+) -> PathBuf {
+    match appimage {
+        Some(a) if !exe.starts_with("/nix/store") && read_only_copy(&exe, appimage, appdir) => {
+            PathBuf::from(a)
+        }
+        _ => exe,
+    }
+}
+
 pub fn cleanup() {
     if let Ok(exe) = std::env::current_exe() {
         if std::fs::remove_file(sibling(&exe, "old")).is_ok() {
@@ -1246,6 +1269,23 @@ mod tests {
         assert!(!read_only_copy(installed, None, None));
         let nix = Path::new("/nix/store/abc-fluxcode-0.0.1-pre.17/bin/fluxcode");
         assert!(read_only_copy(nix, None, None));
+    }
+
+    #[test]
+    fn agent_configs_get_the_appimage_path_not_its_mount() {
+        use super::stable_exe;
+        use std::ffi::OsStr;
+        use std::path::PathBuf;
+        let mount = PathBuf::from("/tmp/.mount_FluxCoAb12/usr/bin/fluxcode");
+        let img = Some(OsStr::new("/home/u/FluxCode.AppImage"));
+        let dir = Some(OsStr::new("/tmp/.mount_FluxCoAb12"));
+        assert_eq!(
+            stable_exe(mount.clone(), img, dir),
+            PathBuf::from("/home/u/FluxCode.AppImage")
+        );
+        assert_eq!(stable_exe(mount.clone(), None, dir), mount);
+        let installed = PathBuf::from("/home/u/.local/share/fluxcode/fluxcode");
+        assert_eq!(stable_exe(installed.clone(), img, dir), installed);
     }
 
     #[test]
