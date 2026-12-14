@@ -35,6 +35,8 @@ pub fn commands() -> Vec<Command> {
         cmd!("File: Save All", "Ctrl+K S", SaveAll),
         cmd!("File: Toggle Auto Save", "", ToggleAutoSave),
         cmd!("File: Revert File", "", RevertFile),
+        cmd!("File: Open Local History", "", LocalHistory),
+        cmd!("File: Restore From Local History", "", RestoreLocalHistory),
         cmd!("File: Close Folder", "Ctrl+K F", CloseFolder),
         cmd!("View: Close Editor", "Ctrl+W", CloseTab),
         cmd!("View: Close Other Editors", "", CloseOtherTabs),
@@ -108,6 +110,11 @@ pub fn commands() -> Vec<Command> {
         cmd!("Preferences: File Icon Theme", "", ChooseIconTheme),
         cmd!("Preferences: Next Color Theme", "", NextTheme),
         cmd!("Preferences: Next File Icon Theme", "", NextIconTheme),
+        cmd!(
+            "Preferences: Import Settings from VS Code",
+            "",
+            ImportVsCodeSettings
+        ),
         cmd!("Help: What's New", "", ShowWhatsNew),
         cmd!("Help: Check for Updates", "", CheckUpdates),
         cmd!("Help: About FluxCode", "", About),
