@@ -177,7 +177,7 @@ impl Default for Settings {
             compact_mode: false,
             right_views: Vec::new(),
             left_views: Vec::new(),
-            glass: true,
+            glass: false,
             saver_packs: Vec::new(),
             saver_level: "full".into(),
             saver_compact: true,
@@ -1901,7 +1901,7 @@ impl Workbench {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        let motion = !cx.reduce_motion();
+        let motion = crate::ui::liquid::motion(cx);
         let view_id = window.current_view();
         let pill_h = f32::from(theme::u(28.));
         let top_liq = crate::ui::liquid::keyed_state("settings-top-liq", window, cx);
@@ -2076,7 +2076,7 @@ impl Workbench {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        let motion = !cx.reduce_motion();
+        let motion = crate::ui::liquid::motion(cx);
         let view_id = window.current_view();
         let nav_w = f32::from(theme::u(if narrow { 188. } else { 240. }));
         let nav_cross = (nav_w - 20.).max(100.);
@@ -2711,8 +2711,8 @@ impl Workbench {
             SettingEntry::inline(
                 "Display & language",
                 "Liquid glass",
-                tr("Translucent panels over a blurred window, with floating cards. Off gives solid panels (a little lighter on the GPU).").into(),
-                "glass acrylic blur transparency",
+                tr("Translucent panels over a blurred window, floating cards and a gliding highlight. Off gives solid panels and a still highlight (lighter on the GPU).").into(),
+                "glass acrylic blur transparency animation motion",
                 settings_switch("glass", "Liquid glass", s.glass, cx, |this, w, cx| {
                     this.settings.glass = !this.settings.glass;
                     this.apply_appearance(w, cx);
@@ -2800,6 +2800,19 @@ impl Workbench {
             })),
             SettingEntry::inline("Completions", "Copilot suggestions", tr("Ghost-text completions from GitHub Copilot, a moment after you stop typing. Tab accepts, Esc dismisses. The Copilot language server does the work in its own process, so the editor stays light.").into(), "copilot ai autocomplete ghost", settings_toggle("cpl", "Copilot suggestions", s.copilot, cx, |w| w.settings.copilot = !w.settings.copilot)),
             SettingEntry::inline("Extensions", "Extension store", tr("Where Extensions > Marketplace searches and downloads from. Open VSX is the open registry run by the Eclipse Foundation. Some extensions are only in one of the two.").into(), "marketplace open vsx openvsx registry store gallery", store_controls),
+            SettingEntry::inline(
+                "Import",
+                "Settings from VS Code",
+                tr("Copies font, tab size, wrapping, line numbers, auto save, layout and the color theme from VS Code, Cursor or VSCodium on this computer, whichever you saved last. Settings FluxCode does not have are left out.").into(),
+                "import vscode vs code cursor vscodium migrate",
+                Button::new("import-vscode")
+                    .label(tr("Import"))
+                    .xsmall()
+                    .on_click(cx.listener(|this, _, w, cx| {
+                        this.on_import_vscode_settings(&crate::workbench::ImportVsCodeSettings, w, cx)
+                    }))
+                    .into_any_element(),
+            ),
         ]
     }
 
@@ -3742,7 +3755,7 @@ mod tests {
     fn reset_defaults_restores_section_fields() {
         let mut s = Settings::default();
         s.theme = "flux-sky".into();
-        s.glass = false;
+        s.glass = true;
         s.bg_scene = "none".into();
         s.font_size = 20.;
         s.copilot = false;
@@ -3750,7 +3763,7 @@ mod tests {
 
         s.reset_appearance();
         assert_eq!(s.theme, Settings::default().theme);
-        assert!(s.glass);
+        assert!(!s.glass);
         assert_eq!(s.bg_scene, "screentone");
         assert_eq!(s.font_size, 20.);
 
