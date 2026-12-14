@@ -4,12 +4,54 @@ use gpui_kit::App;
 use sha2::{Digest, Sha256};
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::sync::{mpsc, Mutex, OnceLock};
 
-// Same cap as the update-restart drafts: backups are written on the UI thread so save and close can't race them.
+// Same cap as the update-restart drafts.
 const MAX_BACKUP_BYTES: usize = 4 * 1024 * 1024;
 
 fn backups_dir() -> PathBuf {
     crate::settings::config_dir().join("backups")
+}
+
+enum Op {
+    Write(DirtyDocDraft),
+    Remove(PathBuf),
+    Flush(mpsc::Sender<()>),
+}
+
+// One writer thread keeps writes and removes in order, so a late write can't bring back a saved file's backup.
+fn send(op: Op) {
+    static TX: OnceLock<Mutex<mpsc::Sender<Op>>> = OnceLock::new();
+    let tx = TX.get_or_init(|| {
+        let (tx, rx) = mpsc::channel::<Op>();
+        let _ = std::thread::Builder::new()
+            .name("fluxcode-backups".into())
+            .spawn(move || {
+                let dir = backups_dir();
+                for op in rx {
+                    match op {
+                        Op::Write(draft) => write_in(&dir, &draft),
+                        Op::Remove(path) => {
+                            let _ = fs::remove_file(dir.join(file_name(&path)));
+                        }
+                        Op::Flush(done) => {
+                            let _ = done.send(());
+                        }
+                    }
+                }
+            });
+        Mutex::new(tx)
+    });
+    if let Ok(tx) = tx.lock() {
+        let _ = tx.send(op);
+    }
+}
+
+/// Waits until every queued backup write and remove has reached the disk (used on quit).
+pub(crate) fn flush() {
+    let (done, wait) = mpsc::channel();
+    send(Op::Flush(done));
+    let _ = wait.recv_timeout(std::time::Duration::from_secs(5));
 }
 
 fn file_name(path: &Path) -> String {
@@ -40,7 +82,7 @@ fn load_in(dir: &Path) -> Vec<DirtyDocDraft> {
 }
 
 pub(crate) fn remove(path: &Path) {
-    let _ = fs::remove_file(backups_dir().join(file_name(path)));
+    send(Op::Remove(path.to_path_buf()));
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -82,21 +124,19 @@ impl Workbench {
             return;
         }
         let pos = state.cursor_position();
-        write_in(
-            &backups_dir(),
-            &DirtyDocDraft {
-                path: d.path.clone(),
-                text: text.to_string(),
-                line: pos.line,
-                col: pos.character,
-            },
-        );
+        send(Op::Write(DirtyDocDraft {
+            path: d.path.clone(),
+            text: text.to_string(),
+            line: pos.line,
+            col: pos.character,
+        }));
     }
 
     pub(super) fn backup_dirty_docs(&self, cx: &App) {
         for ix in 0..self.docs.len() {
             self.backup_doc(ix, cx);
         }
+        flush();
     }
 }
 
