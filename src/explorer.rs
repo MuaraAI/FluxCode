@@ -983,8 +983,10 @@ impl Workbench {
                                     .copied()
                                     .or_else(|| untracked_parent(marks, &key))
                             };
-                            let dir_dirty =
-                                is_dir && (dirty_dirs.contains(&key) || marks.contains_key(&key));
+                            let dir_dirty = is_dir
+                                && (dirty_dirs.contains(&key)
+                                    || marks.contains_key(&key)
+                                    || untracked_parent(marks, &key).is_some());
                             (mark, dir_dirty)
                         } else {
                             (None, false)
@@ -1612,9 +1614,10 @@ impl Workbench {
 }
 
 /// `git status -unormal` marks a whole untracked folder once, not each file inside it.
+/// Only `U` is inherited: a changed submodule is also one entry, but its files are clean.
 fn untracked_parent(marks: &HashMap<String, char>, key: &str) -> Option<char> {
     key.rmatch_indices('\\')
-        .find_map(|(i, _)| marks.get(&key[..i]).copied())
+        .find_map(|(i, _)| marks.get(&key[..i]).copied().filter(|&m| m == 'U'))
 }
 
 fn name_row(
@@ -1723,12 +1726,16 @@ mod tests {
 
     #[test]
     fn files_inherit_the_mark_of_an_untracked_parent_folder() {
-        let marks = HashMap::from([("\\r\\pkg".to_string(), 'U')]);
+        let marks = HashMap::from([
+            ("\\r\\pkg".to_string(), 'U'),
+            ("\\r\\submod".to_string(), 'M'),
+        ]);
         assert_eq!(
             super::untracked_parent(&marks, "\\r\\pkg\\a\\one.js"),
             Some('U')
         );
         assert_eq!(super::untracked_parent(&marks, "\\r\\other\\one.js"), None);
+        assert_eq!(super::untracked_parent(&marks, "\\r\\submod\\one.js"), None);
     }
 
     fn dir(id: &str, name: &str, loaded: bool, children: Vec<Node>) -> Node {
