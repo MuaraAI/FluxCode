@@ -843,7 +843,7 @@ impl Workbench {
         let root_target = self.ctx_target.clone();
         let focused = self.explorer.focus.is_focused(window);
         let count = self.explorer.rows.len();
-        let motion = !cx.reduce_motion();
+        let motion = crate::ui::liquid::motion(cx);
         let collapsed_row_ix = self
             .explorer
             .folder_anim
@@ -1375,6 +1375,9 @@ impl Workbench {
                     .separator()
                     .menu(tr("Copy Path"), Box::new(CopyPath))
                     .menu(tr("Reveal in File Explorer"), Box::new(RevealInExplorer))
+            })
+            .when(!self.restricted_roots().is_empty(), |v| {
+                v.child(self.render_trust_banner(cx))
             })
             .child(body)
             .into_any_element()

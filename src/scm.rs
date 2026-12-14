@@ -684,6 +684,7 @@ impl Workbench {
                         d.disk = Some(crate::workbench::DiskFile::new(version));
                         if d.gen == gen {
                             d.dirty = false;
+                            crate::workbench::backup::remove(&d.path);
                         }
                     }
                 }
@@ -1295,6 +1296,13 @@ impl Workbench {
                 .text_color(c(theme::FG_DIM))
                 .child(tr("Open a folder to use Source Control."))
                 .into_any_element();
+        }
+        if self
+            .root
+            .as_deref()
+            .is_some_and(crate::workspace::restricted)
+        {
+            return self.render_trust_banner(cx);
         }
         if s.repo.is_none() {
             let status = if s.refreshing || s.last_refresh.is_none() {
