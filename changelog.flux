@@ -31,6 +31,8 @@ Fullscreen agent chat hides the file explorer and puts chat history on the left.
 **Steadier theme tests**: the tests that change the theme (palette, fade and glass) no longer fail at random when they run in parallel. Nothing changes in the app itself. ([#192](https://github.com/MuaraAI/FluxCode/pull/192))
 
 **Source Control freeze fix**: refreshing Source Control no longer blocks the UI while it processes a workspace with a very large number of untracked files. A fully untracked folder now shows as one entry instead of listing every file inside it. ([#190](https://github.com/MuaraAI/FluxCode/pull/190))
+
+**Import settings from VS Code**: `Preferences: Import Settings from VS Code` in the command palette (or Settings > Editor > Import) copies your font, tab size, word wrap, line numbers, auto save, layout and color theme from VS Code, Cursor or VSCodium, whichever you saved last. It runs only when you ask, and settings FluxCode does not have are skipped. Extensions are not installed. ([#198](https://github.com/MuaraAI/FluxCode/pull/198))
 @id
 **Terminal Linux**: perintah interaktif kini bisa menampilkan prompt kata sandi dan menerima input tanpa menampilkannya saat program meminta. ([#185](https://github.com/MuaraAI/FluxCode/pull/185))
 
@@ -49,6 +51,8 @@ Mode chat agen layar penuh menyembunyikan penjelajah file dan menampilkan riwaya
 **Test tema lebih stabil**: test yang mengubah tema (palet, transisi, dan glass) tidak lagi gagal acak saat dijalankan paralel. Tidak ada perubahan di aplikasinya. ([#192](https://github.com/MuaraAI/FluxCode/pull/192))
 
 **Perbaikan macet Source Control**: refresh Source Control tidak lagi menahan UI saat memproses workspace dengan sangat banyak file untracked. Folder yang seluruhnya untracked kini tampil sebagai satu entri, bukan daftar semua file di dalamnya. ([#190](https://github.com/MuaraAI/FluxCode/pull/190))
+
+**Impor pengaturan dari VS Code**: `Preferensi: Impor Pengaturan dari VS Code` di command palette (atau Pengaturan > Editor > Impor) menyalin font, ukuran tab, word wrap, nomor baris, auto save, tata letak, dan tema warna dari VS Code, Cursor, atau VSCodium, mana yang terakhir kamu simpan. Hanya jalan saat kamu minta, dan pengaturan yang tidak ada di FluxCode dilewati. Extension tidak ikut dipasang. ([#198](https://github.com/MuaraAI/FluxCode/pull/198))
 
 @release 2026-12-07
 @title en: Compact assistant UI, Free Plan label, working Google Flow, Screentone wallpaper, and menubar hover fix
