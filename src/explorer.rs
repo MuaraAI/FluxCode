@@ -15,7 +15,7 @@ use gpui_kit::component::{
     v_flex, Icon, IconName, Sizable,
 };
 use gpui_kit::{prelude::FluentBuilder, *};
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
@@ -978,9 +978,13 @@ impl Workbench {
                             let mark = if is_dir {
                                 None
                             } else {
-                                marks.get(&key).copied()
+                                marks
+                                    .get(&key)
+                                    .copied()
+                                    .or_else(|| untracked_parent(marks, &key))
                             };
-                            let dir_dirty = is_dir && dirty_dirs.contains(&key);
+                            let dir_dirty =
+                                is_dir && (dirty_dirs.contains(&key) || marks.contains_key(&key));
                             (mark, dir_dirty)
                         } else {
                             (None, false)
@@ -1607,6 +1611,12 @@ impl Workbench {
     }
 }
 
+/// `git status -unormal` marks a whole untracked folder once, not each file inside it.
+fn untracked_parent(marks: &HashMap<String, char>, key: &str) -> Option<char> {
+    key.rmatch_indices('\\')
+        .find_map(|(i, _)| marks.get(&key[..i]).copied())
+}
+
 fn name_row(
     id: &str,
     depth: usize,
@@ -1708,8 +1718,18 @@ mod tests {
     };
     use crate::files::Node;
     use crate::workbench::PendingOp;
-    use std::collections::HashSet;
+    use std::collections::{HashMap, HashSet};
     use std::path::{Path, PathBuf};
+
+    #[test]
+    fn files_inherit_the_mark_of_an_untracked_parent_folder() {
+        let marks = HashMap::from([("\\r\\pkg".to_string(), 'U')]);
+        assert_eq!(
+            super::untracked_parent(&marks, "\\r\\pkg\\a\\one.js"),
+            Some('U')
+        );
+        assert_eq!(super::untracked_parent(&marks, "\\r\\other\\one.js"), None);
+    }
 
     fn dir(id: &str, name: &str, loaded: bool, children: Vec<Node>) -> Node {
         Node {
