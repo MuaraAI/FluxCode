@@ -1383,7 +1383,107 @@ mod tests {
     #[test]
     fn parses_an_open_vsx_answer() {
         // Trimmed from a real open-vsx.org/vscode/gallery/extensionquery reply (flags 918).
-        const OPEN_VSX: &str = r#"{"results": [{"extensions": [{"extensionName": "python", "displayName": "Python", "shortDescription": "Python language support with extension access points for IntelliSense (Pylance), Debugging (Python Debugger), linting, formatting, refactoring, unit tests, and more.", "publisher": {"displayName": "ms-python", "publisherName": "ms-python", "isDomainVerified": null}, "statistics": [{"statisticName": "install", "value": 67252694.0}, {"statisticName": "averagerating", "value": 3.875}, {"statisticName": "ratingcount", "value": 16.0}], "lastUpdated": "2026-12-10T03:52:13.371044Z", "categories": ["Programming Languages", "Debuggers", "Other", "Data Science", "Machine Learning"], "flags": "", "versions": [{"version": "2026.14.0", "targetPlatform": "universal", "assetUri": "https://open-vsx.org/vscode/asset/ms-python/python/2026.14.0", "files": [{"assetType": "Microsoft.VisualStudio.Services.Icons.Default", "source": "https://open-vsx.org/api/ms-python/python/2026.14.0/file/icon.png"}, {"assetType": "Microsoft.VisualStudio.Services.VSIXPackage", "source": "https://open-vsx.org/api/ms-python/python/2026.14.0/file/ms-python.python-2026.14.0.vsix"}]}, {"version": "2026.14.0", "targetPlatform": "linux-x64", "assetUri": "https://open-vsx.org/vscode/asset/ms-python/python/2026.14.0", "files": [{"assetType": "Microsoft.VisualStudio.Services.Icons.Default", "source": "https://open-vsx.org/api/ms-python/python/linux-x64/2026.14.0/file/icon.png"}, {"assetType": "Microsoft.VisualStudio.Services.VSIXPackage", "source": "https://open-vsx.org/api/ms-python/python/linux-x64/2026.14.0/file/ms-python.python-2026.14.0@linux-x64.vsix"}]}, {"version": "2026.14.0", "targetPlatform": "win32-x64", "assetUri": "https://open-vsx.org/vscode/asset/ms-python/python/2026.14.0", "files": [{"assetType": "Microsoft.VisualStudio.Services.Icons.Default", "source": "https://open-vsx.org/api/ms-python/python/win32-x64/2026.14.0/file/icon.png"}, {"assetType": "Microsoft.VisualStudio.Services.VSIXPackage", "source": "https://open-vsx.org/api/ms-python/python/win32-x64/2026.14.0/file/ms-python.python-2026.14.0@win32-x64.vsix"}]}]}], "resultMetadata": [{"metadataType": "ResultCount", "metadataItems": [{"name": "TotalCount", "count": 1119}]}]}]}"#;
+        const OPEN_VSX: &str = r#"
+            {
+              "results": [
+                {
+                  "extensions": [
+                    {
+                      "extensionName": "python",
+                      "displayName": "Python",
+                      "shortDescription": "Python language support with extension access points for IntelliSense (Pylance), Debugging (Python Debugger), linting, formatting, refactoring, unit tests, and more.",
+                      "publisher": {
+                        "displayName": "ms-python",
+                        "publisherName": "ms-python",
+                        "isDomainVerified": null
+                      },
+                      "statistics": [
+                        {
+                          "statisticName": "install",
+                          "value": 67252694.0
+                        },
+                        {
+                          "statisticName": "averagerating",
+                          "value": 3.875
+                        },
+                        {
+                          "statisticName": "ratingcount",
+                          "value": 16.0
+                        }
+                      ],
+                      "lastUpdated": "2026-12-10T03:52:13.371044Z",
+                      "categories": [
+                        "Programming Languages",
+                        "Debuggers",
+                        "Other",
+                        "Data Science",
+                        "Machine Learning"
+                      ],
+                      "flags": "",
+                      "versions": [
+                        {
+                          "version": "2026.14.0",
+                          "targetPlatform": "universal",
+                          "assetUri": "https://open-vsx.org/vscode/asset/ms-python/python/2026.14.0",
+                          "files": [
+                            {
+                              "assetType": "Microsoft.VisualStudio.Services.Icons.Default",
+                              "source": "https://open-vsx.org/api/ms-python/python/2026.14.0/file/icon.png"
+                            },
+                            {
+                              "assetType": "Microsoft.VisualStudio.Services.VSIXPackage",
+                              "source": "https://open-vsx.org/api/ms-python/python/2026.14.0/file/ms-python.python-2026.14.0.vsix"
+                            }
+                          ]
+                        },
+                        {
+                          "version": "2026.14.0",
+                          "targetPlatform": "linux-x64",
+                          "assetUri": "https://open-vsx.org/vscode/asset/ms-python/python/2026.14.0",
+                          "files": [
+                            {
+                              "assetType": "Microsoft.VisualStudio.Services.Icons.Default",
+                              "source": "https://open-vsx.org/api/ms-python/python/linux-x64/2026.14.0/file/icon.png"
+                            },
+                            {
+                              "assetType": "Microsoft.VisualStudio.Services.VSIXPackage",
+                              "source": "https://open-vsx.org/api/ms-python/python/linux-x64/2026.14.0/file/ms-python.python-2026.14.0@linux-x64.vsix"
+                            }
+                          ]
+                        },
+                        {
+                          "version": "2026.14.0",
+                          "targetPlatform": "win32-x64",
+                          "assetUri": "https://open-vsx.org/vscode/asset/ms-python/python/2026.14.0",
+                          "files": [
+                            {
+                              "assetType": "Microsoft.VisualStudio.Services.Icons.Default",
+                              "source": "https://open-vsx.org/api/ms-python/python/win32-x64/2026.14.0/file/icon.png"
+                            },
+                            {
+                              "assetType": "Microsoft.VisualStudio.Services.VSIXPackage",
+                              "source": "https://open-vsx.org/api/ms-python/python/win32-x64/2026.14.0/file/ms-python.python-2026.14.0@win32-x64.vsix"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ],
+                  "resultMetadata": [
+                    {
+                      "metadataType": "ResultCount",
+                      "metadataItems": [
+                        {
+                          "name": "TotalCount",
+                          "count": 1119
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+        "#;
         let page = parse(OPEN_VSX).unwrap();
         assert_eq!(page.total, Some(1119));
         let py = &page.items[0];
