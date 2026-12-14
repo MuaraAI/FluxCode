@@ -31,6 +31,8 @@ Fullscreen agent chat hides the file explorer and puts chat history on the left.
 **Steadier theme tests**: the tests that change the theme (palette, fade and glass) no longer fail at random when they run in parallel. Nothing changes in the app itself. ([#192](https://github.com/MuaraAI/FluxCode/pull/192))
 
 **Source Control freeze fix**: refreshing Source Control no longer blocks the UI while it processes a workspace with a very large number of untracked files. A fully untracked folder now shows as one entry instead of listing every file inside it. ([#190](https://github.com/MuaraAI/FluxCode/pull/190))
+
+**Restricted Mode for new folders**: a folder you have not trusted before opens in Restricted Mode. FluxCode does not run Git in it (a repo's `core.fsmonitor` or hooks can run code as soon as Git looks at it), does not use its `.venv` Python, does not run its project tasks such as `npm run` scripts or `gradlew`, and does not start the agent there, because agent CLIs read the project's `AGENTS.md`, `CLAUDE.md` and config files. Click **Trust folder** in the Explorer or run `Workspace: Trust Folder`. Trusting a folder also trusts every folder inside it, and `Workspace: Stop Trusting Folder` turns it off again. Folders already in Open Recent or your last session stay trusted after this update.
 @id
 **Terminal Linux**: perintah interaktif kini bisa menampilkan prompt kata sandi dan menerima input tanpa menampilkannya saat program meminta. ([#185](https://github.com/MuaraAI/FluxCode/pull/185))
 
@@ -49,6 +51,8 @@ Mode chat agen layar penuh menyembunyikan penjelajah file dan menampilkan riwaya
 **Test tema lebih stabil**: test yang mengubah tema (palet, transisi, dan glass) tidak lagi gagal acak saat dijalankan paralel. Tidak ada perubahan di aplikasinya. ([#192](https://github.com/MuaraAI/FluxCode/pull/192))
 
 **Perbaikan macet Source Control**: refresh Source Control tidak lagi menahan UI saat memproses workspace dengan sangat banyak file untracked. Folder yang seluruhnya untracked kini tampil sebagai satu entri, bukan daftar semua file di dalamnya. ([#190](https://github.com/MuaraAI/FluxCode/pull/190))
+
+**Mode Terbatas untuk folder baru**: folder yang belum pernah kamu percayai dibuka dalam Mode Terbatas. FluxCode tidak menjalankan Git di folder itu (`core.fsmonitor` atau hook di repo bisa menjalankan kode begitu Git membacanya), tidak memakai Python dari `.venv`-nya, tidak menjalankan task proyek seperti script `npm run` atau `gradlew`, dan tidak menyalakan agent di sana, karena CLI agent membaca `AGENTS.md`, `CLAUDE.md`, dan file konfigurasi proyek. Klik **Percayai folder** di Explorer atau jalankan `Workspace: Percayai Folder`. Folder yang dipercaya ikut membuat semua folder di dalamnya dipercaya, dan `Workspace: Batal Percayai Folder` mematikannya lagi. Folder yang sudah ada di Open Recent atau sesi terakhir tetap dipercaya setelah update ini.
 
 @release 2026-12-07
 @title en: Compact assistant UI, Free Plan label, working Google Flow, Screentone wallpaper, and menubar hover fix
