@@ -137,6 +137,14 @@ fn main() {
             instance::queue_or_dispatch(opened);
         }
     });
+    #[cfg(target_os = "macos")]
+    app.on_reopen(|cx| {
+        if cx.windows().is_empty() {
+            open_main_window(None, Vec::new(), cx);
+        } else {
+            cx.activate(true);
+        }
+    });
     app.with_assets(AppAssets).run(move |cx| {
         crate::remote::note_ui_thread();
         boot::mark("app running");
@@ -156,16 +164,6 @@ fn main() {
         workbench::set_macos_menus(cx);
         cx.activate(true);
 
-        let bounds = Bounds::centered(None, size(px(1280.), px(760.)), cx);
-        let mut options = WindowOptions {
-            window_bounds: Some(WindowBounds::Windowed(bounds)),
-            window_min_size: Some(size(px(600.), px(400.))),
-            app_id: Some("fluxcode".into()),
-            ..TitleBar::window_options()
-        };
-        if let Some(t) = options.titlebar.as_mut() {
-            t.title = Some(format!("FluxCode ({})", update::BUILD).into());
-        }
         boot::mark("open window");
         #[cfg(target_os = "macos")]
         let (root, files) = {
@@ -180,14 +178,31 @@ fn main() {
             }
             (root, files)
         };
-        gpui_kit::open_window(options, cx, move |window, cx| {
-            boot::mark("window created");
-            let wb =
-                cx.new(|cx| workbench::Workbench::new(root.clone(), files.clone(), window, cx));
-            cx.new(|cx| scene::Shell::new(wb, cx))
-        })
-        .expect("failed to open the FluxCode window");
+        open_main_window(root, files, cx);
     });
+}
+
+fn open_main_window(
+    root: Option<std::path::PathBuf>,
+    files: Vec<std::path::PathBuf>,
+    cx: &mut App,
+) {
+    let bounds = Bounds::centered(None, size(px(1280.), px(760.)), cx);
+    let mut options = WindowOptions {
+        window_bounds: Some(WindowBounds::Windowed(bounds)),
+        window_min_size: Some(size(px(600.), px(400.))),
+        app_id: Some("fluxcode".into()),
+        ..TitleBar::window_options()
+    };
+    if let Some(t) = options.titlebar.as_mut() {
+        t.title = Some(format!("FluxCode ({})", update::BUILD).into());
+    }
+    gpui_kit::open_window(options, cx, move |window, cx| {
+        boot::mark("window created");
+        let wb = cx.new(|cx| workbench::Workbench::new(root.clone(), files.clone(), window, cx));
+        cx.new(|cx| scene::Shell::new(wb, cx))
+    })
+    .expect("failed to open the FluxCode window");
 }
 
 struct AppAssets;
