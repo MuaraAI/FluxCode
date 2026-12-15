@@ -7707,9 +7707,25 @@ impl Workbench {
                         cx,
                         |_, _| false,
                     );
+                    let menu_open = _window.use_keyed_state(
+                        SharedString::from(format!("ag-more-open-{i}")),
+                        cx,
+                        |_, _| false,
+                    );
                     let is_copied = *copied_state.read(cx);
-                    box_el = box_el.child(
-                        h_flex().w_full().justify_start().child(
+                    let is_menu_open = *menu_open.read(cx);
+                    let reply_text = copy_text.clone();
+                    let save_text = copy_text.clone();
+                    let menu_copy_text = copy_text.clone();
+                    let reply_input = a.input.clone();
+                    let root_dir = self.root.clone();
+
+                    let mut action_row = h_flex()
+                        .w_full()
+                        .justify_start()
+                        .items_center()
+                        .gap_1()
+                        .child(
                             Button::new(SharedString::from(format!("ag-copy-{i}")))
                                 .icon(if is_copied {
                                     IconName::Check
@@ -7740,8 +7756,119 @@ impl Workbench {
                                     })
                                     .detach();
                                 }),
-                        ),
+                        );
+
+                    let mut more_wrap = div().relative().child(
+                        Button::new(SharedString::from(format!("ag-more-{i}")))
+                            .label("···")
+                            .ghost()
+                            .xsmall()
+                            .tooltip(tr("More actions"))
+                            .on_click({
+                                let menu_open = menu_open.clone();
+                                move |_, _, cx| {
+                                    menu_open.update(cx, |v, cx| {
+                                        *v = !*v;
+                                        cx.notify();
+                                    });
+                                }
+                            }),
                     );
+
+                    if is_menu_open {
+                        let menu_open_copy = menu_open.clone();
+                        let menu_open_reply = menu_open.clone();
+                        let menu_open_save = menu_open.clone();
+                        more_wrap = more_wrap.child(deferred(
+                            anchored()
+                                .snap_to_window_with_margin(px(8.))
+                                .child(
+                                    v_flex()
+                                        .items_start()
+                                        .gap_px()
+                                        .p_1()
+                                        .mt_1()
+                                        .min_w(px(160.))
+                                        .rounded(px(8.))
+                                        .bg(c(theme::BG_ELEVATED))
+                                        .border_1()
+                                        .border_color(c(theme::BORDER))
+                                        .shadow_md()
+                                        .child(
+                                            Button::new(SharedString::from(format!(
+                                                "ag-menu-copy-{i}"
+                                            )))
+                                            .icon(IconName::Copy)
+                                            .label(tr("Copy message"))
+                                            .ghost()
+                                            .xsmall()
+                                            .on_click(move |_, _, cx| {
+                                                cx.write_to_clipboard(ClipboardItem::new_string(
+                                                    menu_copy_text.clone(),
+                                                ));
+                                                menu_open_copy.update(cx, |v, cx| {
+                                                    *v = false;
+                                                    cx.notify();
+                                                });
+                                            }),
+                                        )
+                                        .child(
+                                            Button::new(SharedString::from(format!(
+                                                "ag-menu-reply-{i}"
+                                            )))
+                                            .label(tr("Reply"))
+                                            .ghost()
+                                            .xsmall()
+                                            .on_click(move |_, w, cx| {
+                                                let quoted = reply_text
+                                                    .lines()
+                                                    .map(|l| format!("> {l}"))
+                                                    .collect::<Vec<_>>()
+                                                    .join("\n")
+                                                    + "\n\n";
+                                                reply_input.update(cx, |s, cx| {
+                                                    s.set_value(quoted, w, cx);
+                                                });
+                                                menu_open_reply.update(cx, |v, cx| {
+                                                    *v = false;
+                                                    cx.notify();
+                                                });
+                                            }),
+                                        )
+                                        .child(
+                                            Button::new(SharedString::from(format!(
+                                                "ag-menu-save-{i}"
+                                            )))
+                                            .label(tr("Save to Markdown"))
+                                            .ghost()
+                                            .xsmall()
+                                            .on_click(move |_, _, cx| {
+                                                menu_open_save.update(cx, |v, cx| {
+                                                    *v = false;
+                                                    cx.notify();
+                                                });
+                                                let dir = root_dir
+                                                    .clone()
+                                                    .unwrap_or_else(std::env::temp_dir);
+                                                let rx = cx.prompt_for_new_path(
+                                                    &dir,
+                                                    Some("agent-response.md"),
+                                                );
+                                                let text = save_text.clone();
+                                                cx.spawn(async move |_| {
+                                                    if let Ok(Ok(Some(path))) = rx.await {
+                                                        let _ = std::fs::write(path, text);
+                                                    }
+                                                })
+                                                .detach();
+                                            }),
+                                        ),
+                                ),
+                        ));
+                    }
+
+                    action_row = action_row.child(more_wrap);
+                    box_el = box_el.child(action_row);
                 }
                 box_el.into_any_element()
             }
