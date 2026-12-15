@@ -7708,8 +7708,6 @@ impl Workbench {
                                 .icon(IconName::Copy)
                                 .ghost()
                                 .xsmall()
-                                .opacity(0.6)
-                                .hover(|s| s.opacity(1.0))
                                 .tooltip(tr("Copy"))
                                 .on_click(move |_, _, cx| {
                                     cx.write_to_clipboard(ClipboardItem::new_string(
