@@ -6143,7 +6143,11 @@ impl Workbench {
                     let primary_url = first.urls.first().cloned();
                     let short_host = primary_url
                         .as_deref()
-                        .map(|u| u.trim_start_matches("http://").trim_start_matches("https://").to_string())
+                        .map(|u| {
+                            u.trim_start_matches("http://")
+                                .trim_start_matches("https://")
+                                .to_string()
+                        })
                         .unwrap_or_else(|| first.name.clone());
                     let label = if count > 1 {
                         format!("{short_host} (+{})", count - 1)
@@ -6181,8 +6185,7 @@ impl Workbench {
                                 .px_1()
                                 .rounded(px(3.))
                                 .when(open_url.is_some(), |d| {
-                                    d.cursor_pointer()
-                                        .hover(|s| s.bg(c(theme::BG_HOVER)))
+                                    d.cursor_pointer().hover(|s| s.bg(c(theme::BG_HOVER)))
                                 })
                                 .tooltip(move |w, cx| {
                                     gpui_kit::component::tooltip::Tooltip::new(tip.clone())
@@ -7976,7 +7979,7 @@ impl Workbench {
             None => target.offset(cx),
         };
         let to = target.clamp(point(base.x + d.x, base.y + d.y));
-        if cx.reduce_motion() {
+        if cx.reduce_motion() || matches!(delta, ScrollDelta::Pixels(_)) {
             self.smooth = None;
             target.set(to, cx);
             cx.notify();
@@ -8319,10 +8322,22 @@ mod fit_tests {
     #[test]
     fn next_active_after_close_handles_active_background_and_last_tab() {
         assert_eq!(super::next_active_after_close(Some(0), 0, 0), (None, true));
-        assert_eq!(super::next_active_after_close(Some(2), 2, 3), (Some(2), true));
-        assert_eq!(super::next_active_after_close(Some(2), 2, 2), (Some(1), true));
-        assert_eq!(super::next_active_after_close(Some(3), 1, 4), (Some(2), false));
-        assert_eq!(super::next_active_after_close(Some(1), 3, 4), (Some(1), false));
+        assert_eq!(
+            super::next_active_after_close(Some(2), 2, 3),
+            (Some(2), true)
+        );
+        assert_eq!(
+            super::next_active_after_close(Some(2), 2, 2),
+            (Some(1), true)
+        );
+        assert_eq!(
+            super::next_active_after_close(Some(3), 1, 4),
+            (Some(2), false)
+        );
+        assert_eq!(
+            super::next_active_after_close(Some(1), 3, 4),
+            (Some(1), false)
+        );
         assert_eq!(super::next_active_after_close(None, 0, 2), (None, false));
     }
 
@@ -8361,7 +8376,8 @@ pub(crate) fn is_fast_switch(
     last_switch: Option<std::time::Instant>,
     now: std::time::Instant,
 ) -> bool {
-    last_switch.is_some_and(|t| now.duration_since(t) < Duration::from_millis(FAST_SWITCH_WINDOW_MS))
+    last_switch
+        .is_some_and(|t| now.duration_since(t) < Duration::from_millis(FAST_SWITCH_WINDOW_MS))
 }
 
 fn apply_glass(window: &mut Window) {
