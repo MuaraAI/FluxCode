@@ -7702,10 +7702,21 @@ impl Workbench {
                     box_el = box_el.child(previews);
                 }
                 if show_copy {
+                    let copied_state = _window.use_keyed_state(
+                        SharedString::from(format!("ag-copied-{i}")),
+                        cx,
+                        |_, _| false,
+                    );
+                    let is_copied = *copied_state.read(cx);
                     box_el = box_el.child(
                         h_flex().w_full().justify_start().child(
                             Button::new(SharedString::from(format!("ag-copy-{i}")))
-                                .icon(IconName::Copy)
+                                .icon(if is_copied {
+                                    IconName::Check
+                                } else {
+                                    IconName::Copy
+                                })
+                                .label(if is_copied { tr("Copied") } else { tr("Copy") })
                                 .ghost()
                                 .xsmall()
                                 .tooltip(tr("Copy"))
@@ -7713,6 +7724,21 @@ impl Workbench {
                                     cx.write_to_clipboard(ClipboardItem::new_string(
                                         copy_text.clone(),
                                     ));
+                                    copied_state.update(cx, |v, cx| {
+                                        *v = true;
+                                        cx.notify();
+                                    });
+                                    let weak = copied_state.downgrade();
+                                    cx.spawn(async move |cx| {
+                                        cx.background_executor()
+                                            .timer(std::time::Duration::from_millis(1500))
+                                            .await;
+                                        let _ = weak.update(cx, |v, cx| {
+                                            *v = false;
+                                            cx.notify();
+                                        });
+                                    })
+                                    .detach();
                                 }),
                         ),
                     );
