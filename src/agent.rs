@@ -7511,54 +7511,64 @@ impl Workbench {
         let pull_up = joined_up(i) && !is_group_head;
         let render_md = |id: SharedString, body: String| {
             let linked = crate::smart_link::autolink_markdown(&body);
-            markdown::view(id, linked, self.root.clone(), cx.entity().downgrade(), a.table_sorts.clone())
-                .text_sm()
-                .style(chat_text_style())
-                .on_link_click(move |url, _, _window, cx| {
-                    let u = url.as_ref();
-                    if !crate::smart_link::open_in_browser(u, cx) {
-                        if let Some(p) = u
-                            .strip_prefix("file:///")
-                            .or_else(|| u.strip_prefix("file://"))
-                        {
-                            cx.open_with_system(std::path::Path::new(p));
-                        } else {
-                            cx.open_url(u);
-                        }
+            markdown::view(
+                id,
+                linked,
+                self.root.clone(),
+                cx.entity().downgrade(),
+                a.table_sorts.clone(),
+            )
+            .text_sm()
+            .style(chat_text_style())
+            .on_link_click(move |url, _, _window, cx| {
+                let u = url.as_ref();
+                if !crate::smart_link::open_in_browser(u, cx) {
+                    if let Some(p) = u
+                        .strip_prefix("file:///")
+                        .or_else(|| u.strip_prefix("file://"))
+                    {
+                        cx.open_with_system(std::path::Path::new(p));
+                    } else {
+                        cx.open_url(u);
                     }
-                })
-                .code_block_actions(|block, _, _| {
-                    let (copy, insert) = (block.code().to_string(), block.code().to_string());
-                    h_flex()
-                        .gap_px()
-                        .p_px()
-                        .rounded(px(4.))
-                        .bg(c(theme::BG_ELEVATED))
-                        .border_1()
-                        .border_color(c(theme::BORDER))
-                        .child(
-                            Button::new("cb-copy")
-                                .icon(IconName::Copy)
-                                .ghost()
-                                .xsmall()
-                                .tooltip(tr("Copy"))
-                                .on_click(move |_, _, cx| cx.write_to_clipboard(ClipboardItem::new_string(copy.clone()))),
-                        )
-                        .child(
-                            Button::new("cb-insert")
-                                .icon(Icon::new(gpui_kit::assets::IconName::TextCursorInput))
-                                .ghost()
-                                .xsmall()
-                                .tooltip(tr("Insert at the cursor in the open file (replaces the selection)"))
-                                .on_click(move |_, w, cx| {
-                                    if let Ok(mut p) = PENDING_INSERT.lock() {
-                                        *p = Some(insert.clone());
-                                    }
-                                    w.dispatch_action(Box::new(crate::workbench::AgentInsertCode), cx);
-                                }),
-                        )
-                })
-                .into_any_element()
+                }
+            })
+            .code_block_actions(|block, _, _| {
+                let (copy, insert) = (block.code().to_string(), block.code().to_string());
+                h_flex()
+                    .gap_px()
+                    .p_px()
+                    .rounded(px(4.))
+                    .bg(c(theme::BG_ELEVATED))
+                    .border_1()
+                    .border_color(c(theme::BORDER))
+                    .child(
+                        Button::new("cb-copy")
+                            .icon(IconName::Copy)
+                            .ghost()
+                            .xsmall()
+                            .tooltip(tr("Copy"))
+                            .on_click(move |_, _, cx| {
+                                cx.write_to_clipboard(ClipboardItem::new_string(copy.clone()))
+                            }),
+                    )
+                    .child(
+                        Button::new("cb-insert")
+                            .icon(Icon::new(gpui_kit::assets::IconName::TextCursorInput))
+                            .ghost()
+                            .xsmall()
+                            .tooltip(tr(
+                                "Insert at the cursor in the open file (replaces the selection)",
+                            ))
+                            .on_click(move |_, w, cx| {
+                                if let Ok(mut p) = PENDING_INSERT.lock() {
+                                    *p = Some(insert.clone());
+                                }
+                                w.dispatch_action(Box::new(crate::workbench::AgentInsertCode), cx);
+                            }),
+                    )
+            })
+            .into_any_element()
         };
         col.child(match item {
             Item::User(t) => {
@@ -7685,17 +7695,31 @@ impl Workbench {
                     &extracted_links,
                     &a.link_previews,
                 );
+                let show_copy = !(busy && last_item) && !cleaned.trim().is_empty();
+                let copy_text = cleaned.to_string();
+                let mut box_el = v_flex().w_full().min_w_0().gap_1().child(md_el);
                 if let Some(previews) = previews {
-                    v_flex()
-                        .w_full()
-                        .min_w_0()
-                        .gap_1()
-                        .child(md_el)
-                        .child(previews)
-                        .into_any_element()
-                } else {
-                    md_el
+                    box_el = box_el.child(previews);
                 }
+                if show_copy {
+                    box_el = box_el.child(
+                        h_flex().w_full().justify_start().child(
+                            Button::new(SharedString::from(format!("ag-copy-{i}")))
+                                .icon(IconName::Copy)
+                                .ghost()
+                                .xsmall()
+                                .opacity(0.6)
+                                .hover(|s| s.opacity(1.0))
+                                .tooltip(tr("Copy"))
+                                .on_click(move |_, _, cx| {
+                                    cx.write_to_clipboard(ClipboardItem::new_string(
+                                        copy_text.clone(),
+                                    ));
+                                }),
+                        ),
+                    );
+                }
+                box_el.into_any_element()
             }
             Item::Thought(t) => {
                 let open = a.open_thoughts.contains(&i);
@@ -8077,10 +8101,21 @@ impl Workbench {
                             .flex_none()
                             .min_w(theme::u(18.))
                             .font_family("Cascadia Code")
-                            .text_color(c(if is_first && !paused { theme::ACCENT_TEXT } else { theme::FG_DIM }))
+                            .text_color(c(if is_first && !paused {
+                                theme::ACCENT_TEXT
+                            } else {
+                                theme::FG_DIM
+                            }))
                             .child(format!("#{}", i + 1)),
                     )
-                    .child(div().flex_1().min_w_0().truncate().text_color(c(theme::FG)).child(preview))
+                    .child(
+                        div()
+                            .flex_1()
+                            .min_w_0()
+                            .truncate()
+                            .text_color(c(theme::FG))
+                            .child(preview),
+                    )
                     .when(!q.files.is_empty(), |h| {
                         h.child(
                             div()
