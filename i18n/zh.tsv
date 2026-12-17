@@ -2228,8 +2228,6 @@ Compact mode	紧凑模式
 Hide the activity bar, status bar, and breadcrumbs for more editor space.	隐藏活动栏、状态栏和面包屑，为编辑器留出更多空间。
 -- table {name}: {n}{approx} rows\n	-- 表 {name}：{n}{approx} 行\n
 Annotate over workspace	在工作区上批注
-Bedrock LevelDB log · {size} · {keys} entries ({nbt} decoded NBT), read only	Bedrock LevelDB 日志 · {size} · {keys} 个条目（{nbt} 个已解码 NBT），只读
-Bedrock LevelDB table · {size} · {keys} keys ({nbt} decoded NBT), read only	Bedrock LevelDB 表 · {size} · {keys} 个键（{nbt} 个已解码 NBT），只读
 Choose Color Theme	选择颜色主题
 Choose Icon Theme	选择图标主题
 Choose the agent ({name})	选择智能体（{name}）

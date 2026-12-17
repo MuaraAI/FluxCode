@@ -2228,8 +2228,6 @@ Compact mode	Mode ringkas
 Hide the activity bar, status bar, and breadcrumbs for more editor space.	Sembunyikan activity bar, status bar, dan breadcrumbs untuk ruang editor lebih luas.
 -- table {name}: {n}{approx} rows\n	-- tabel {name}: {n}{approx} baris\n
 Annotate over workspace	Beri catatan di atas workspace
-Bedrock LevelDB log · {size} · {keys} entries ({nbt} decoded NBT), read only	Log Bedrock LevelDB · {size} · {keys} entri ({nbt} NBT terdekode), hanya baca
-Bedrock LevelDB table · {size} · {keys} keys ({nbt} decoded NBT), read only	Tabel Bedrock LevelDB · {size} · {keys} kunci ({nbt} NBT terdekode), hanya baca
 Choose Color Theme	Pilih Tema Warna
 Choose Icon Theme	Pilih Tema Ikon
 Choose the agent ({name})	Pilih agen ({name})

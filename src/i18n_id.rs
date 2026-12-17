@@ -2874,8 +2874,6 @@ pub const ID: &[(&str, &str)] = &[
     ("Off by default: the scene stands still and costs nothing while you work. On, it moves 24 times a second, which takes about 10 to 15% of one CPU core while FluxCode is in front (much less behind other windows). Turning it on checks what your PC can take.", "Mati secara default: scene diam dan tidak membebani apa pun saat kamu bekerja. Kalau dinyalakan, scene bergerak 24 kali per detik, memakai sekitar 10 sampai 15% dari satu core CPU saat FluxCode di depan (jauh lebih sedikit saat di belakang jendela lain). Saat dinyalakan, FluxCode mengecek apakah PC kamu sanggup."),
     ("-- table {name}: {n}{approx} rows\n", "-- tabel {name}: {n}{approx} baris\n"),
     ("Annotate over workspace", "Beri catatan di atas workspace"),
-    ("Bedrock LevelDB log · {size} · {keys} entries ({nbt} decoded NBT), read only", "Log Bedrock LevelDB · {size} · {keys} entri ({nbt} NBT terdekode), hanya baca"),
-    ("Bedrock LevelDB table · {size} · {keys} keys ({nbt} decoded NBT), read only", "Tabel Bedrock LevelDB · {size} · {keys} kunci ({nbt} NBT terdekode), hanya baca"),
     ("Choose Color Theme", "Pilih Tema Warna"),
     ("Choose Icon Theme", "Pilih Tema Ikon"),
     ("Choose the agent ({name})", "Pilih agen ({name})"),
