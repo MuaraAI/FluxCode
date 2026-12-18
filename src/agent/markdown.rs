@@ -305,4 +305,26 @@ mod tests {
         assert!(!closed_fence("````mermaid\nflowchart LR\nA --> B\n```"));
         assert!(!closed_fence("```mermaid\nflowchart LR\nA --> B"));
     }
+
+    #[test]
+    fn unclosed_frontmatter_before_a_list_parses_without_panicking() {
+        let mut with_frontmatter = markdown::ParseOptions::gfm();
+        with_frontmatter.constructs.frontmatter = true;
+        let without_frontmatter = markdown::ParseOptions::gfm();
+
+        for input in [
+            "---\n- a\n- b",
+            "+++\n- a\n- b",
+            "---\r\n- a\r\n- b",
+            "---\na\n- b\n",
+        ] {
+            let with = markdown::to_mdast(input, &with_frontmatter);
+            assert!(with.is_ok(), "{input:?}: {with:?}");
+            assert_eq!(
+                with.ok(),
+                markdown::to_mdast(input, &without_frontmatter).ok(),
+                "{input:?}"
+            );
+        }
+    }
 }
