@@ -52,6 +52,9 @@ wry = { version = "0.53.3", package = "lb-wry", optional = true }
 # Native controlling PTY for the integrated terminal (already used by GPUI).
 libc = "0.2"
 
+[dev-dependencies]
+markdown = "=1.0.0"
+
 [features]
 default = ["fast"]
 embedded-preview = ["dep:gpui-webview", "dep:wry"]
@@ -85,3 +88,6 @@ gpui-fast-windows = { path = "vendor/gpui-fast-windows" }
 # The editor's syntax colors re-parse only the lines an edit changes, where upstream
 # re-parsed the whole file on every key (vendor/gpui-component/FLUXCODE.md).
 gpui-component = { path = "vendor/gpui-component" }
+# Upstream's unclosed-frontmatter fix for the Agent Markdown crash
+# (vendor/markdown/FLUXCODE.md).
+markdown = { path = "vendor/markdown" }
