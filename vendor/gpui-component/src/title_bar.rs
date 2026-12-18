@@ -1,13 +1,14 @@
 use std::rc::Rc;
 
 use crate::{
-    h_flex, ActiveTheme, Icon, IconName, InteractiveElementExt as _, Sizable as _, StyledExt,
+    ActiveTheme, Icon, IconName, InteractiveElementExt as _, Sizable as _, StyledExt, h_flex,
 };
 use gpui::{
-    div, linear_color_stop, linear_gradient, prelude::FluentBuilder as _, px, AnyElement, App,
-    Background, ClickEvent, Context, Decorations, Hsla, InteractiveElement, IntoElement,
-    MouseButton, ParentElement, Pixels, Render, RenderOnce, Rgba, StatefulInteractiveElement as _,
-    StyleRefinement, Styled, TitlebarOptions, Window, WindowControlArea, WindowOptions,
+    AnyElement, App, Background, ClickEvent, Context, Decorations, Hsla, InteractiveElement,
+    IntoElement, MouseButton, ParentElement, Pixels, Render, RenderOnce, Rgba,
+    StatefulInteractiveElement as _, StyleRefinement, Styled, TitlebarOptions, Window,
+    WindowControlArea, WindowOptions, div, linear_color_stop, linear_gradient,
+    prelude::FluentBuilder as _, px,
 };
 use gpui_base::TestSupportExt as _;
 use smallvec::SmallVec;
@@ -413,7 +414,7 @@ impl RenderOnce for TitleBar {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use gpui::{linear_color_stop, linear_gradient, Rgba};
+    use gpui::{Rgba, linear_color_stop, linear_gradient};
 
     #[test]
     fn test_default_title_bar_background() {
