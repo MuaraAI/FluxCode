@@ -7511,54 +7511,65 @@ impl Workbench {
         let pull_up = joined_up(i) && !is_group_head;
         let render_md = |id: SharedString, body: String| {
             let linked = crate::smart_link::autolink_markdown(&body);
-            markdown::view(id, linked, self.root.clone(), cx.entity().downgrade(), a.table_sorts.clone())
-                .text_sm()
-                .style(chat_text_style())
-                .on_link_click(move |url, _, _window, cx| {
-                    let u = url.as_ref();
-                    if !crate::smart_link::open_in_browser(u, cx) {
-                        if let Some(p) = u
-                            .strip_prefix("file:///")
-                            .or_else(|| u.strip_prefix("file://"))
-                        {
-                            cx.open_with_system(std::path::Path::new(p));
-                        } else {
-                            cx.open_url(u);
-                        }
+            markdown::view(
+                id,
+                linked,
+                self.root.clone(),
+                cx.entity().downgrade(),
+                a.table_sorts.clone(),
+            )
+            .text_sm()
+            .selectable(true)
+            .style(chat_text_style())
+            .on_link_click(move |url, _, _window, cx| {
+                let u = url.as_ref();
+                if !crate::smart_link::open_in_browser(u, cx) {
+                    if let Some(p) = u
+                        .strip_prefix("file:///")
+                        .or_else(|| u.strip_prefix("file://"))
+                    {
+                        cx.open_with_system(std::path::Path::new(p));
+                    } else {
+                        cx.open_url(u);
                     }
-                })
-                .code_block_actions(|block, _, _| {
-                    let (copy, insert) = (block.code().to_string(), block.code().to_string());
-                    h_flex()
-                        .gap_px()
-                        .p_px()
-                        .rounded(px(4.))
-                        .bg(c(theme::BG_ELEVATED))
-                        .border_1()
-                        .border_color(c(theme::BORDER))
-                        .child(
-                            Button::new("cb-copy")
-                                .icon(IconName::Copy)
-                                .ghost()
-                                .xsmall()
-                                .tooltip(tr("Copy"))
-                                .on_click(move |_, _, cx| cx.write_to_clipboard(ClipboardItem::new_string(copy.clone()))),
-                        )
-                        .child(
-                            Button::new("cb-insert")
-                                .icon(Icon::new(gpui_kit::assets::IconName::TextCursorInput))
-                                .ghost()
-                                .xsmall()
-                                .tooltip(tr("Insert at the cursor in the open file (replaces the selection)"))
-                                .on_click(move |_, w, cx| {
-                                    if let Ok(mut p) = PENDING_INSERT.lock() {
-                                        *p = Some(insert.clone());
-                                    }
-                                    w.dispatch_action(Box::new(crate::workbench::AgentInsertCode), cx);
-                                }),
-                        )
-                })
-                .into_any_element()
+                }
+            })
+            .code_block_actions(|block, _, _| {
+                let (copy, insert) = (block.code().to_string(), block.code().to_string());
+                h_flex()
+                    .gap_px()
+                    .p_px()
+                    .rounded(px(4.))
+                    .bg(c(theme::BG_ELEVATED))
+                    .border_1()
+                    .border_color(c(theme::BORDER))
+                    .child(
+                        Button::new("cb-copy")
+                            .icon(IconName::Copy)
+                            .ghost()
+                            .xsmall()
+                            .tooltip(tr("Copy"))
+                            .on_click(move |_, _, cx| {
+                                cx.write_to_clipboard(ClipboardItem::new_string(copy.clone()))
+                            }),
+                    )
+                    .child(
+                        Button::new("cb-insert")
+                            .icon(Icon::new(gpui_kit::assets::IconName::TextCursorInput))
+                            .ghost()
+                            .xsmall()
+                            .tooltip(tr(
+                                "Insert at the cursor in the open file (replaces the selection)",
+                            ))
+                            .on_click(move |_, w, cx| {
+                                if let Ok(mut p) = PENDING_INSERT.lock() {
+                                    *p = Some(insert.clone());
+                                }
+                                w.dispatch_action(Box::new(crate::workbench::AgentInsertCode), cx);
+                            }),
+                    )
+            })
+            .into_any_element()
         };
         col.child(match item {
             Item::User(t) => {
@@ -7607,64 +7618,90 @@ impl Workbench {
                         )
                     })
                     .flatten();
+                let user_copied_state = _window.use_keyed_state(
+                    SharedString::from(format!("ag-user-copied-{i}")),
+                    cx,
+                    |_, _| false,
+                );
+                let user_is_copied = *user_copied_state.read(cx);
+                let user_copy = t.clone();
+
                 v_flex()
+                    .w_full()
                     .items_end()
                     .gap_1()
                     .pt_1()
                     .child(speaker(crate::i18n::tr("You"), Icon::new(IconName::User)))
                     .child(
-                        h_flex()
+                        v_flex()
                             .group(group.clone())
+                            .min_w_0()
+                            .max_w(relative(0.88))
+                            .gap_1()
+                            .px_2p5()
+                            .py_1p5()
+                            .rounded(px(4.))
+                            .bg(c(theme::BG_ELEVATED))
+                            .border_1()
+                            .border_color(c(theme::BORDER_STRONG))
+                            .text_sm()
+                            .text_color(c(theme::FG_STRONG))
+                            .child(body)
+                            .children(previews),
+                    )
+                    .child(
+                        h_flex()
                             .w_full()
                             .justify_end()
                             .items_center()
                             .gap_1()
                             .child(
-                                div()
-                                    .id(("ag-edit", i))
-                                    .flex_none()
-                                    .size(theme::u(22.))
-                                    .flex()
-                                    .items_center()
-                                    .justify_center()
-                                    .rounded(px(4.))
-                                    .cursor_pointer()
-                                    .text_color(c(theme::FG_DIM))
-                                    .when(editing, |d| d.text_color(c(theme::ACCENT_TEXT)))
-                                    .hover(|s| {
-                                        s.bg(c(theme::BG_HOVER)).text_color(c(theme::FG_STRONG))
-                                    })
-                                    .tooltip(|w, cx| {
-                                        gpui_kit::component::tooltip::Tooltip::new(crate::i18n::tr(
-                                            "Edit this message",
-                                        ))
-                                        .build(w, cx)
-                                    })
+                                Button::new(SharedString::from(format!("ag-edit-{i}")))
+                                    .icon(gpui_kit::assets::IconName::Pencil)
+                                    .ghost()
+                                    .xsmall()
+                                    .when(editing, |b| b.selected(true))
+                                    .tooltip(crate::i18n::tr("Edit this message"))
                                     .on_click(
                                         cx.listener(move |this, _, w, cx| {
                                             this.agent_edit(i, w, cx)
                                         }),
-                                    )
-                                    .child(
-                                        Icon::new(gpui_kit::assets::IconName::Pencil)
-                                            .size(theme::u(13.)),
                                     ),
                             )
                             .child(
-                                v_flex()
-                                    .min_w_0()
-                                    .max_w(relative(0.88))
-                                    .gap_1()
-                                    .px_2p5()
-                                    .py_1p5()
-                                    .rounded(px(4.))
-                                    .bg(c(theme::BG_ELEVATED))
-                                    .border_1()
-                                    .border_color(c(theme::BORDER_STRONG))
-                                    .text_sm()
-                                    .text_color(c(theme::FG_STRONG))
-                                    .child(body)
-                                    .children(previews),
+                                Button::new(SharedString::from(format!("ag-user-copy-{i}")))
+                                    .icon(if user_is_copied {
+                                        IconName::Check
+                                    } else {
+                                        IconName::Copy
+                                    })
+                                    .ghost()
+                                    .xsmall()
+                                    .tooltip(if user_is_copied {
+                                        tr("Copied")
+                                    } else {
+                                        tr("Copy")
+                                    })
+                                    .on_click(move |_, _, cx| {
+                                        cx.write_to_clipboard(ClipboardItem::new_string(
+                                            user_copy.clone(),
+                                        ));
+                                        user_copied_state.update(cx, |v, cx| {
+                                            *v = true;
+                                            cx.notify();
+                                        });
+                                        let weak = user_copied_state.downgrade();
+                                        cx.spawn(async move |cx| {
+                                            cx.background_executor()
+                                                .timer(std::time::Duration::from_millis(1500))
+                                                .await;
+                                            let _ = weak.update(cx, |v, cx| {
+                                                *v = false;
+                                                cx.notify();
+                                            });
+                                        })
+                                        .detach();
+                                    }),
                             ),
                     )
                     .into_any_element()
@@ -7685,17 +7722,188 @@ impl Workbench {
                     &extracted_links,
                     &a.link_previews,
                 );
+                let show_copy = !(busy && last_item) && !cleaned.trim().is_empty();
+                let copy_text = cleaned.to_string();
+                let mut box_el = v_flex().w_full().min_w_0().gap_1().child(md_el);
                 if let Some(previews) = previews {
-                    v_flex()
-                        .w_full()
-                        .min_w_0()
-                        .gap_1()
-                        .child(md_el)
-                        .child(previews)
-                        .into_any_element()
-                } else {
-                    md_el
+                    box_el = box_el.child(previews);
                 }
+                if show_copy {
+                    let copied_state = _window.use_keyed_state(
+                        SharedString::from(format!("ag-copied-{i}")),
+                        cx,
+                        |_, _| false,
+                    );
+                    let menu_open = _window.use_keyed_state(
+                        SharedString::from(format!("ag-more-open-{i}")),
+                        cx,
+                        |_, _| false,
+                    );
+                    let is_copied = *copied_state.read(cx);
+                    let is_menu_open = *menu_open.read(cx);
+                    let reply_text = copy_text.clone();
+                    let save_text = copy_text.clone();
+                    let menu_copy_text = copy_text.clone();
+                    let reply_input = a.input.clone();
+                    let root_dir = self.root.clone();
+
+                    let mut action_row = h_flex()
+                        .w_full()
+                        .justify_start()
+                        .items_center()
+                        .gap_1()
+                        .child(
+                            Button::new(SharedString::from(format!("ag-copy-{i}")))
+                                .icon(if is_copied {
+                                    IconName::Check
+                                } else {
+                                    IconName::Copy
+                                })
+                                .ghost()
+                                .xsmall()
+                                .tooltip(if is_copied { tr("Copied") } else { tr("Copy") })
+                                .on_click(move |_, _, cx| {
+                                    cx.write_to_clipboard(ClipboardItem::new_string(
+                                        copy_text.clone(),
+                                    ));
+                                    copied_state.update(cx, |v, cx| {
+                                        *v = true;
+                                        cx.notify();
+                                    });
+                                    let weak = copied_state.downgrade();
+                                    cx.spawn(async move |cx| {
+                                        cx.background_executor()
+                                            .timer(std::time::Duration::from_millis(1500))
+                                            .await;
+                                        let _ = weak.update(cx, |v, cx| {
+                                            *v = false;
+                                            cx.notify();
+                                        });
+                                    })
+                                    .detach();
+                                }),
+                        );
+
+                    let mut more_wrap = div().relative().child(
+                        Button::new(SharedString::from(format!("ag-more-{i}")))
+                            .label("···")
+                            .ghost()
+                            .xsmall()
+                            .tooltip(tr("More actions"))
+                            .on_click({
+                                let menu_open = menu_open.clone();
+                                move |_, _, cx| {
+                                    menu_open.update(cx, |v, cx| {
+                                        *v = !*v;
+                                        cx.notify();
+                                    });
+                                }
+                            }),
+                    );
+
+                    if is_menu_open {
+                        let menu_open_out = menu_open.clone();
+                        let menu_open_copy = menu_open.clone();
+                        let menu_open_reply = menu_open.clone();
+                        let menu_open_save = menu_open.clone();
+                        more_wrap = more_wrap.child(deferred(
+                            anchored()
+                                .snap_to_window_with_margin(px(8.))
+                                .child(
+                                    v_flex()
+                                        .items_start()
+                                        .gap_px()
+                                        .p_1()
+                                        .mt_1()
+                                        .min_w(px(160.))
+                                        .rounded(px(8.))
+                                        .bg(c(theme::BG_ELEVATED))
+                                        .border_1()
+                                        .border_color(c(theme::BORDER))
+                                        .shadow_md()
+                                        .on_mouse_down_out(move |_, _, cx| {
+                                            menu_open_out.update(cx, |v, cx| {
+                                                *v = false;
+                                                cx.notify();
+                                            });
+                                        })
+                                        .child(
+                                            Button::new(SharedString::from(format!(
+                                                "ag-menu-copy-{i}"
+                                            )))
+                                            .icon(IconName::Copy)
+                                            .label(tr("Copy message"))
+                                            .ghost()
+                                            .xsmall()
+                                            .on_click(move |_, _, cx| {
+                                                cx.write_to_clipboard(ClipboardItem::new_string(
+                                                    menu_copy_text.clone(),
+                                                ));
+                                                menu_open_copy.update(cx, |v, cx| {
+                                                    *v = false;
+                                                    cx.notify();
+                                                });
+                                            }),
+                                        )
+                                        .child(
+                                            Button::new(SharedString::from(format!(
+                                                "ag-menu-reply-{i}"
+                                            )))
+                                            .label(tr("Reply"))
+                                            .ghost()
+                                            .xsmall()
+                                            .on_click(move |_, w, cx| {
+                                                let quoted = reply_text
+                                                    .lines()
+                                                    .map(|l| format!("> {l}"))
+                                                    .collect::<Vec<_>>()
+                                                    .join("\n")
+                                                    + "\n\n";
+                                                reply_input.update(cx, |s, cx| {
+                                                    s.set_value(quoted, w, cx);
+                                                });
+                                                menu_open_reply.update(cx, |v, cx| {
+                                                    *v = false;
+                                                    cx.notify();
+                                                });
+                                            }),
+                                        )
+                                        .child(
+                                            Button::new(SharedString::from(format!(
+                                                "ag-menu-save-{i}"
+                                            )))
+                                            .label(tr("Save to Markdown"))
+                                            .ghost()
+                                            .xsmall()
+                                            .on_click(move |_, _, cx| {
+                                                menu_open_save.update(cx, |v, cx| {
+                                                    *v = false;
+                                                    cx.notify();
+                                                });
+                                                let dir = root_dir
+                                                    .clone()
+                                                    .unwrap_or_else(std::env::temp_dir);
+                                                let rx = cx.prompt_for_new_path(
+                                                    &dir,
+                                                    Some("agent-response.md"),
+                                                );
+                                                let text = save_text.clone();
+                                                cx.spawn(async move |_| {
+                                                    if let Ok(Ok(Some(path))) = rx.await {
+                                                        let _ = std::fs::write(path, text);
+                                                    }
+                                                })
+                                                .detach();
+                                            }),
+                                        ),
+                                ),
+                        ));
+                    }
+
+                    action_row = action_row.child(more_wrap);
+                    box_el = box_el.child(action_row);
+                }
+                box_el.into_any_element()
             }
             Item::Thought(t) => {
                 let open = a.open_thoughts.contains(&i);
@@ -8077,10 +8285,21 @@ impl Workbench {
                             .flex_none()
                             .min_w(theme::u(18.))
                             .font_family("Cascadia Code")
-                            .text_color(c(if is_first && !paused { theme::ACCENT_TEXT } else { theme::FG_DIM }))
+                            .text_color(c(if is_first && !paused {
+                                theme::ACCENT_TEXT
+                            } else {
+                                theme::FG_DIM
+                            }))
                             .child(format!("#{}", i + 1)),
                     )
-                    .child(div().flex_1().min_w_0().truncate().text_color(c(theme::FG)).child(preview))
+                    .child(
+                        div()
+                            .flex_1()
+                            .min_w_0()
+                            .truncate()
+                            .text_color(c(theme::FG))
+                            .child(preview),
+                    )
                     .when(!q.files.is_empty(), |h| {
                         h.child(
                             div()
