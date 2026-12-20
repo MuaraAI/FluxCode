@@ -7436,7 +7436,7 @@ impl Workbench {
     fn render_agent_item(
         &mut self,
         i: usize,
-        _window: &mut Window,
+        window: &mut Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let a = &self.agent;
@@ -7511,64 +7511,54 @@ impl Workbench {
         let pull_up = joined_up(i) && !is_group_head;
         let render_md = |id: SharedString, body: String| {
             let linked = crate::smart_link::autolink_markdown(&body);
-            markdown::view(
-                id,
-                linked,
-                self.root.clone(),
-                cx.entity().downgrade(),
-                a.table_sorts.clone(),
-            )
-            .text_sm()
-            .style(chat_text_style())
-            .on_link_click(move |url, _, _window, cx| {
-                let u = url.as_ref();
-                if !crate::smart_link::open_in_browser(u, cx) {
-                    if let Some(p) = u
-                        .strip_prefix("file:///")
-                        .or_else(|| u.strip_prefix("file://"))
-                    {
-                        cx.open_with_system(std::path::Path::new(p));
-                    } else {
-                        cx.open_url(u);
+            markdown::view(id, linked, self.root.clone(), cx.entity().downgrade(), a.table_sorts.clone())
+                .text_sm()
+                .style(chat_text_style())
+                .on_link_click(move |url, _, _window, cx| {
+                    let u = url.as_ref();
+                    if !crate::smart_link::open_in_browser(u, cx) {
+                        if let Some(p) = u
+                            .strip_prefix("file:///")
+                            .or_else(|| u.strip_prefix("file://"))
+                        {
+                            cx.open_with_system(std::path::Path::new(p));
+                        } else {
+                            cx.open_url(u);
+                        }
                     }
-                }
-            })
-            .code_block_actions(|block, _, _| {
-                let (copy, insert) = (block.code().to_string(), block.code().to_string());
-                h_flex()
-                    .gap_px()
-                    .p_px()
-                    .rounded(px(4.))
-                    .bg(c(theme::BG_ELEVATED))
-                    .border_1()
-                    .border_color(c(theme::BORDER))
-                    .child(
-                        Button::new("cb-copy")
-                            .icon(IconName::Copy)
-                            .ghost()
-                            .xsmall()
-                            .tooltip(tr("Copy"))
-                            .on_click(move |_, _, cx| {
-                                cx.write_to_clipboard(ClipboardItem::new_string(copy.clone()))
-                            }),
-                    )
-                    .child(
-                        Button::new("cb-insert")
-                            .icon(Icon::new(gpui_kit::assets::IconName::TextCursorInput))
-                            .ghost()
-                            .xsmall()
-                            .tooltip(tr(
-                                "Insert at the cursor in the open file (replaces the selection)",
-                            ))
-                            .on_click(move |_, w, cx| {
-                                if let Ok(mut p) = PENDING_INSERT.lock() {
-                                    *p = Some(insert.clone());
-                                }
-                                w.dispatch_action(Box::new(crate::workbench::AgentInsertCode), cx);
-                            }),
-                    )
-            })
-            .into_any_element()
+                })
+                .code_block_actions(|block, _, _| {
+                    let (copy, insert) = (block.code().to_string(), block.code().to_string());
+                    h_flex()
+                        .gap_px()
+                        .p_px()
+                        .rounded(px(4.))
+                        .bg(c(theme::BG_ELEVATED))
+                        .border_1()
+                        .border_color(c(theme::BORDER))
+                        .child(
+                            Button::new("cb-copy")
+                                .icon(IconName::Copy)
+                                .ghost()
+                                .xsmall()
+                                .tooltip(tr("Copy"))
+                                .on_click(move |_, _, cx| cx.write_to_clipboard(ClipboardItem::new_string(copy.clone()))),
+                        )
+                        .child(
+                            Button::new("cb-insert")
+                                .icon(Icon::new(gpui_kit::assets::IconName::TextCursorInput))
+                                .ghost()
+                                .xsmall()
+                                .tooltip(tr("Insert at the cursor in the open file (replaces the selection)"))
+                                .on_click(move |_, w, cx| {
+                                    if let Ok(mut p) = PENDING_INSERT.lock() {
+                                        *p = Some(insert.clone());
+                                    }
+                                    w.dispatch_action(Box::new(crate::workbench::AgentInsertCode), cx);
+                                }),
+                        )
+                })
+                .into_any_element()
         };
         col.child(match item {
             Item::User(t) => {
@@ -7695,22 +7685,27 @@ impl Workbench {
                     &extracted_links,
                     &a.link_previews,
                 );
-                let show_copy = !(busy && last_item) && !cleaned.trim().is_empty();
-                let copy_text = cleaned.to_string();
+                let is_last_text_in_turn = !a.items[i + 1..]
+                    .iter()
+                    .take_while(|x| !matches!(x, Item::User(_)))
+                    .any(|x| matches!(x, Item::Text(_)));
+                let show_copy =
+                    is_last_text_in_turn && !(busy && last_item) && !cleaned.trim().is_empty();
                 let mut box_el = v_flex().w_full().min_w_0().gap_1().child(md_el);
                 if let Some(previews) = previews {
                     box_el = box_el.child(previews);
                 }
                 if show_copy {
-                    let copied_state = _window.use_keyed_state(
-                        SharedString::from(format!("ag-copied-{i}")),
+                    let copy_text = cleaned.to_string();
+                    let copied_gen = window.use_keyed_state(
+                        SharedString::from(format!("ag-copied-{}-{i}", a.key)),
                         cx,
-                        |_, _| false,
+                        |_, _| 0u64,
                     );
-                    let is_copied = *copied_state.read(cx);
+                    let is_copied = *copied_gen.read(cx) > 0;
                     box_el = box_el.child(
                         h_flex().w_full().justify_start().child(
-                            Button::new(SharedString::from(format!("ag-copy-{i}")))
+                            Button::new(SharedString::from(format!("ag-copy-{}-{i}", a.key)))
                                 .icon(if is_copied {
                                     IconName::Check
                                 } else {
@@ -7724,18 +7719,22 @@ impl Workbench {
                                     cx.write_to_clipboard(ClipboardItem::new_string(
                                         copy_text.clone(),
                                     ));
-                                    copied_state.update(cx, |v, cx| {
-                                        *v = true;
+                                    let mut target = 0u64;
+                                    copied_gen.update(cx, |v, cx| {
+                                        *v = v.wrapping_add(1).max(1);
+                                        target = *v;
                                         cx.notify();
                                     });
-                                    let weak = copied_state.downgrade();
+                                    let weak = copied_gen.downgrade();
                                     cx.spawn(async move |cx| {
                                         cx.background_executor()
                                             .timer(std::time::Duration::from_millis(1500))
                                             .await;
                                         let _ = weak.update(cx, |v, cx| {
-                                            *v = false;
-                                            cx.notify();
+                                            if *v == target {
+                                                *v = 0;
+                                                cx.notify();
+                                            }
                                         });
                                     })
                                     .detach();
@@ -8125,21 +8124,10 @@ impl Workbench {
                             .flex_none()
                             .min_w(theme::u(18.))
                             .font_family("Cascadia Code")
-                            .text_color(c(if is_first && !paused {
-                                theme::ACCENT_TEXT
-                            } else {
-                                theme::FG_DIM
-                            }))
+                            .text_color(c(if is_first && !paused { theme::ACCENT_TEXT } else { theme::FG_DIM }))
                             .child(format!("#{}", i + 1)),
                     )
-                    .child(
-                        div()
-                            .flex_1()
-                            .min_w_0()
-                            .truncate()
-                            .text_color(c(theme::FG))
-                            .child(preview),
-                    )
+                    .child(div().flex_1().min_w_0().truncate().text_color(c(theme::FG)).child(preview))
                     .when(!q.files.is_empty(), |h| {
                         h.child(
                             div()
