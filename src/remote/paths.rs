@@ -6,18 +6,19 @@ pub struct WslTarget {
     pub distro: String,
     pub linux_root: String,
     pub unc_root: PathBuf,
+    pub shell: String,
 }
 
 impl WslTarget {
     pub fn new(distro: &str, linux_root: &str) -> Self {
-        Self { distro: distro.to_string(), linux_root: linux_root.to_string(), unc_root: unc_of(distro, linux_root) }
+        Self { distro: distro.to_string(), linux_root: linux_root.to_string(), unc_root: unc_of(distro, linux_root), shell: String::new() }
     }
 
     pub fn from_path(path: &Path) -> Option<Self> {
         let (distro, tail) = split(path)?;
         let linux_root = linux_of(&tail);
         let unc_root = unc_of(&distro, &linux_root);
-        Some(Self { distro, linux_root, unc_root })
+        Some(Self { distro, linux_root, unc_root, shell: String::new() })
     }
 
     pub fn linux_path(&self, path: &Path) -> Option<String> {
