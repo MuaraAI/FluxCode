@@ -375,6 +375,7 @@ pub fn entry_path(name: &str) -> Option<PathBuf> {
     Some(p)
 }
 
+// No --compressed anywhere below: some Windows curl builds ship a libcurl without compression support and exit on the option (#216).
 fn curl() -> Command {
     crate::proc::command(if cfg!(windows) { "curl.exe" } else { "curl" })
 }
@@ -397,7 +398,6 @@ pub fn search(query: &Query, page: usize) -> Result<Page, String> {
             "-S",
             "-f",
             "-L",
-            "--compressed",
             "--max-time",
             "20",
             "-H",
@@ -431,7 +431,6 @@ fn download(url: &str, to: &Path, max_secs: u32, max_bytes: u64) -> Result<(), S
             "-S",
             "-f",
             "-L",
-            "--compressed",
             "-H",
             "User-Agent: FluxCode",
             "--max-time",
@@ -507,8 +506,7 @@ pub fn readme(item: &Item, installed: Option<&Path>) -> Result<String, String> {
                     "-S",
                     "-f",
                     "-L",
-                    "--compressed",
-                    "--max-time",
+                            "--max-time",
                     "20",
                     "--max-filesize",
                     "4000000",
