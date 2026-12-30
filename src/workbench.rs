@@ -776,6 +776,12 @@ pub(crate) struct ImageDoc {
     pub size: Option<(u32, u32)>,
     pub bytes: u64,
     pub zoom: Option<f32>,
+    pub source: bool,
+}
+
+fn is_svg_path(path: &Path) -> bool {
+    path.extension()
+        .is_some_and(|e| e.eq_ignore_ascii_case("svg"))
 }
 
 const ZOOM_STEPS: &[f32] = &[
@@ -2033,20 +2039,29 @@ impl Workbench {
 
     fn hydrate_doc(&mut self, ix: usize, sync: bool, window: &mut Window, cx: &mut Context<Self>) {
         let Some(doc) = self.docs.get(ix) else { return };
-        if doc.editor.is_some() || doc.image.is_some() || doc.diff.is_some() {
+        if doc.editor.is_some()
+            || doc.image.as_ref().is_some_and(|im| !im.source)
+            || doc.diff.is_some()
+        {
             return;
         }
         let path = doc.path.clone();
-        if files::is_image(&path) {
+        if files::is_image(&path) && doc.image.is_none() {
             let bytes = std::fs::metadata(&path).map(|m| m.len()).unwrap_or(0);
             let size = image::image_dimensions(&path).ok();
+            let is_svg = is_svg_path(&path);
             let d = &mut self.docs[ix];
             d.image = Some(ImageDoc {
                 size,
                 bytes,
                 zoom: None,
+                source: false,
             });
-            d.read_only = true;
+            d.read_only = !is_svg;
+            if is_svg {
+                d.lang = "xml";
+                d.label = "SVG";
+            }
             d.loading = false;
             cx.notify();
             return;
@@ -2198,7 +2213,7 @@ impl Workbench {
         cx: &mut Context<Self>,
     ) -> Option<Entity<EditorState>> {
         if ix >= self.docs.len()
-            || self.docs[ix].image.is_some()
+            || self.docs[ix].image.as_ref().is_some_and(|im| !im.source)
             || (self.docs[ix].diff.is_some() && self.docs[ix].editor.is_none())
         {
             return None;
@@ -2257,12 +2272,13 @@ impl Workbench {
             .into();
         self.anim_seq = self.anim_seq.wrapping_add(1);
         self.opened_tab = Some((path.clone(), self.anim_seq));
+        let is_svg = is_svg_path(&path);
         self.docs.push(Doc {
             path,
             name,
-            lang: "image",
-            label: "Image",
-            read_only: true,
+            lang: if is_svg { "xml" } else { "image" },
+            label: if is_svg { "SVG" } else { "Image" },
+            read_only: !is_svg,
             nbt_format: None,
             banner: None,
             crlf: false,
@@ -2274,6 +2290,7 @@ impl Workbench {
                 size,
                 bytes,
                 zoom: None,
+                source: false,
             }),
             flux: None,
             flux_source: false,
@@ -2365,70 +2382,146 @@ impl Workbench {
             Some(z) => format!("{}%", (z * 100.).round()).into(),
         };
         let fitted = im.zoom.is_none();
+        let is_svg = is_svg_path(&self.docs[ix].path);
+        let source = im.source;
+        let svg_tab = |id: &'static str,
+                       icon: gpui_kit::assets::IconName,
+                       tab_label: &'static str,
+                       on: bool,
+                       want_source: bool,
+                       cx: &mut Context<Self>| {
+            h_flex()
+                .id(id)
+                .h(theme::u(20.))
+                .gap_1()
+                .px_2()
+                .rounded(px(4.))
+                .cursor_pointer()
+                .text_xs()
+                .when(on, |d| {
+                    d.bg(c(theme::BG_HOVER)).text_color(c(theme::FG_STRONG))
+                })
+                .when(!on, |d| {
+                    d.text_color(c(theme::FG_MUTED))
+                        .hover(|s| s.text_color(c(theme::FG)))
+                })
+                .child(Icon::new(icon).size(theme::u(12.)))
+                .child(tab_label)
+                .on_click(cx.listener(move |this, _, w, cx| {
+                    this.svg_show(ix, want_source, w, cx)
+                }))
+        };
         h_flex()
             .flex_none()
-            .gap_0p5()
-            .child(
-                div()
-                    .pr_2()
-                    .text_xs()
-                    .text_color(c(theme::FG_DIM))
-                    .child(info),
-            )
-            .when(can_zoom, |h| {
+            .gap_1()
+            .items_center()
+            .when(!source, |h| {
                 h.child(
-                    ui::tool_button("img-zoom-out", gpui_kit::assets::IconName::ZoomOut, false)
-                        .tooltip(|w, cx| {
-                            gpui_kit::component::tooltip::Tooltip::new(tr(
-                                "Zoom out (Ctrl+click, Ctrl+scroll)",
-                            ))
-                            .build(w, cx)
-                        })
-                        .on_click(
-                            cx.listener(move |this, _, w, cx| this.image_zoom_step(ix, -1, w, cx)),
-                        ),
+                    h_flex()
+                        .flex_none()
+                        .gap_0p5()
+                        .child(
+                            div()
+                                .pr_2()
+                                .text_xs()
+                                .text_color(c(theme::FG_DIM))
+                                .child(info),
+                        )
+                        .when(can_zoom, |h| {
+                            h.child(
+                                ui::tool_button("img-zoom-out", gpui_kit::assets::IconName::ZoomOut, false)
+                                    .tooltip(|w, cx| {
+                                        gpui_kit::component::tooltip::Tooltip::new(tr(
+                                            "Zoom out (Ctrl+click, Ctrl+scroll)",
+                                        ))
+                                        .build(w, cx)
+                                    })
+                                    .on_click(
+                                        cx.listener(move |this, _, w, cx| this.image_zoom_step(ix, -1, w, cx)),
+                                    ),
+                            )
+                            .child(
+                                div()
+                                    .id("img-zoom-label")
+                                    .h(theme::u(22.))
+                                    .min_w(theme::u(46.))
+                                    .px_1p5()
+                                    .flex()
+                                    .items_center()
+                                    .justify_center()
+                                    .rounded(px(4.))
+                                    .cursor_pointer()
+                                    .text_xs()
+                                    .text_color(c(theme::FG))
+                                    .hover(|s| s.bg(c(theme::BG_HOVER)))
+                                    .tooltip(move |w, cx| {
+                                        gpui_kit::component::tooltip::Tooltip::new(if fitted {
+                                            tr("Fitted to the editor. Click for 100%")
+                                        } else {
+                                            tr("Click to fit the image to the editor")
+                                        })
+                                        .build(w, cx)
+                                    })
+                                    .child(label)
+                                    .on_click(cx.listener(move |this, _, _, cx| {
+                                        this.image_set_zoom(ix, if fitted { Some(1.) } else { None }, cx)
+                                    })),
+                            )
+                            .child(
+                                ui::tool_button("img-zoom-in", gpui_kit::assets::IconName::ZoomIn, false)
+                                    .tooltip(|w, cx| {
+                                        gpui_kit::component::tooltip::Tooltip::new(tr(
+                                            "Zoom in (click the image, Ctrl+scroll)",
+                                        ))
+                                        .build(w, cx)
+                                    })
+                                    .on_click(
+                                        cx.listener(move |this, _, w, cx| this.image_zoom_step(ix, 1, w, cx)),
+                                    ),
+                            )
+                        }),
                 )
-                .child(
-                    div()
-                        .id("img-zoom-label")
-                        .h(theme::u(22.))
-                        .min_w(theme::u(46.))
-                        .px_1p5()
-                        .flex()
-                        .items_center()
-                        .justify_center()
-                        .rounded(px(4.))
-                        .cursor_pointer()
-                        .text_xs()
-                        .text_color(c(theme::FG))
-                        .hover(|s| s.bg(c(theme::BG_HOVER)))
-                        .tooltip(move |w, cx| {
-                            gpui_kit::component::tooltip::Tooltip::new(if fitted {
-                                tr("Fitted to the editor. Click for 100%")
-                            } else {
-                                tr("Click to fit the image to the editor")
-                            })
-                            .build(w, cx)
-                        })
-                        .child(label)
-                        .on_click(cx.listener(move |this, _, _, cx| {
-                            this.image_set_zoom(ix, if fitted { Some(1.) } else { None }, cx)
-                        })),
-                )
-                .child(
-                    ui::tool_button("img-zoom-in", gpui_kit::assets::IconName::ZoomIn, false)
-                        .tooltip(|w, cx| {
-                            gpui_kit::component::tooltip::Tooltip::new(tr(
-                                "Zoom in (click the image, Ctrl+scroll)",
-                            ))
-                            .build(w, cx)
-                        })
-                        .on_click(
-                            cx.listener(move |this, _, w, cx| this.image_zoom_step(ix, 1, w, cx)),
-                        ),
+            })
+            .when(is_svg, |h| {
+                h.child(
+                    h_flex()
+                        .id("svg-tabs")
+                        .p(px(1.))
+                        .gap(px(1.))
+                        .rounded(px(5.))
+                        .bg(c(theme::BG_SIDE))
+                        .child(svg_tab("svg-tab-view", gpui_kit::assets::IconName::Eye, tr("Preview"), !source, false, cx))
+                        .child(svg_tab("svg-tab-src", gpui_kit::assets::IconName::FileCode, tr("Source"), source, true, cx)),
                 )
             })
             .into_any_element()
+    }
+
+    fn svg_show(&mut self, ix: usize, source: bool, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(doc) = self.docs.get_mut(ix) else {
+            return;
+        };
+        if !is_svg_path(&doc.path) {
+            return;
+        }
+        if let Some(im) = doc.image.as_mut() {
+            im.source = source;
+        }
+        if source {
+            if let Some(ed) = self.ensure_doc_editor(ix, window, cx) {
+                let h = ed.focus_handle(cx);
+                window.focus(&h, cx);
+            }
+        } else if let Some(doc) = self.docs.get_mut(ix) {
+            let path = doc.path.clone();
+            let bytes = std::fs::metadata(&path).map(|m| m.len()).unwrap_or(0);
+            let size = image::image_dimensions(&path).ok();
+            if let Some(im) = doc.image.as_mut() {
+                im.bytes = bytes;
+                im.size = size;
+            }
+        }
+        cx.notify();
     }
 
     fn render_image(&self, ix: usize, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
@@ -2861,7 +2954,10 @@ impl Workbench {
     }
 
     fn save_doc(&mut self, ix: usize, auto: bool, cx: &mut Context<Self>) -> bool {
-        if self.docs[ix].image.is_some() || self.docs[ix].read_only || self.docs[ix].flux_lazy {
+        if (self.docs[ix].image.is_some() && !is_svg_path(&self.docs[ix].path))
+            || self.docs[ix].read_only
+            || self.docs[ix].flux_lazy
+        {
             return true;
         }
         let Some(ed) = self.docs[ix].editor.as_ref() else {
@@ -5437,7 +5533,16 @@ impl Workbench {
         let d = &self.docs[ix];
         let run_btn = self.render_editor_run_button(ix, cx);
         let tools: AnyElement = if d.image.is_some() {
-            self.render_image_tools(ix, cx)
+            if d.image.as_ref().is_some_and(|im| im.source) {
+                h_flex()
+                    .gap_1()
+                    .items_center()
+                    .child(self.wrap_button(ix, cx))
+                    .child(self.render_image_tools(ix, cx))
+                    .into_any_element()
+            } else {
+                self.render_image_tools(ix, cx)
+            }
         } else if d.flux.is_some() {
             h_flex()
                 .gap_1()
@@ -5635,7 +5740,7 @@ impl Workbench {
                     .filter(|(p, _)| *p == self.docs[ix].path)
                     .map(|(_, s)| *s);
                 let accent = c(theme::ACCENT);
-                let body: AnyElement = if self.docs[ix].image.is_some() {
+                let body: AnyElement = if self.docs[ix].image.as_ref().is_some_and(|im| !im.source) {
                     div()
                         .flex_1()
                         .min_h_0()
@@ -5978,7 +6083,7 @@ impl Workbench {
         };
         let is_image = self
             .active
-            .is_some_and(|a| self.docs[a].image.is_some() || self.docs[a].read_only);
+            .is_some_and(|a| self.docs[a].image.as_ref().is_some_and(|im| !im.source) || self.docs[a].read_only);
         let crlf = self
             .active
             .filter(|_| !is_image)
