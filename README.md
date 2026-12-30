@@ -104,7 +104,7 @@ Latest pre-release: [Releases](https://github.com/MuaraAI/FluxCode/releases) (ve
 curl -fsSL https://fluxcode.muaraai.com/install.sh | sh
 
 # macOS (Homebrew)
-brew install --cask muaraai/tap/fluxcode
+brew install muaraai/tap/fluxcode
 ```
 
 ```powershell
