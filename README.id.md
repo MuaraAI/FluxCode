@@ -99,6 +99,19 @@ Tanggal pengujian dan cara mengukur waktu buka serta RAM idle ada di bagian [ben
 
 Pre-release terbaru: [Releases](https://github.com/MuaraAI/FluxCode/releases) (rilis pre-release berversi dari `main`, update 1-klik di aplikasi).
 
+```sh
+# Linux (x64) / macOS
+curl -fsSL https://fluxcode.muaraai.com/install.sh | sh
+
+# macOS (Homebrew)
+brew install muaraai/tap/fluxcode
+```
+
+```powershell
+# Windows (x64, PowerShell)
+irm https://fluxcode.muaraai.com/install.ps1 | iex
+```
+
 | Platform | Paket | Pemasangan |
 | --- | --- | --- |
 | Windows (x64) | `...-windows-x64-setup.exe` | Jalankan installer (per-user, tanpa admin) |
