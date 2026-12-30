@@ -156,7 +156,23 @@ fn main() {
         workbench::set_macos_menus(cx);
         cx.activate(true);
 
-        let bounds = Bounds::centered(None, size(px(1280.), px(760.)), cx);
+        let bounds = saved
+            .window_bounds
+            .filter(|(_, _, w, h)| *w >= 600. && *h >= 400.)
+            .map(|(x, y, w, h)| Bounds {
+                origin: Point::new(px(x), px(y)),
+                size: size(px(w), px(h)),
+            })
+            .filter(|b| {
+                cx.displays().iter().any(|d| {
+                    let db = d.bounds();
+                    b.origin.x < db.origin.x + db.size.width
+                        && b.origin.x + b.size.width > db.origin.x
+                        && b.origin.y < db.origin.y + db.size.height
+                        && b.origin.y + b.size.height > db.origin.y
+                })
+            })
+            .unwrap_or_else(|| Bounds::centered(None, size(px(1280.), px(760.)), cx));
         let mut options = WindowOptions {
             window_bounds: Some(WindowBounds::Windowed(bounds)),
             window_min_size: Some(size(px(600.), px(400.))),
