@@ -16,6 +16,7 @@ name: Pull request check
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
+    paths-ignore: ["**.md", "website/**", "docs/**", "assets/screenshots/**", "tools/bench/**", "tools/website/**", "tools/backgrounds/**", "changelog.flux", "LICENSE", "README*", "install.sh", "install.ps1", ".github/ISSUE_TEMPLATE/**"]
 
 permissions:
   contents: read
