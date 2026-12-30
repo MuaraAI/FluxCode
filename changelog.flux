@@ -28,6 +28,8 @@
 
 **Window size remembered**: FluxCode reopens at the size you left it, on the display where you left it, instead of the default 1280x760. If that display is gone, the window opens centered on the main display instead. ([#218](https://github.com/MuaraAI/FluxCode/issues/218))
 
+**Extension host at a drive root**: a workspace or path at the root of a Windows drive (`C:\`) now reaches extensions as `C:\` instead of `C:`, which Windows reads as the drive's current directory and used to break activation with an `EISDIR` error, as seen with Maven for Java. ([#215](https://github.com/MuaraAI/FluxCode/issues/215))
+
 **Title bar in fullscreen**: on macOS, native fullscreen no longer leaves an empty gap on the left of the title bar where the window buttons sit in a normal window. On Linux, the left padding in fullscreen is no longer doubled. ([#205](https://github.com/MuaraAI/FluxCode/pull/205))
 
 **Agent Markdown crash fix**: an agent reply that starts with an unclosed frontmatter fence and ends with a list no longer crashes the app while it renders. ([#213](https://github.com/MuaraAI/FluxCode/issues/213))
@@ -39,6 +41,8 @@
 **Marketplace di build curl lama**: tab Marketplace ekstensi tidak lagi mengirim `--compressed` ke curl, jadi sekarang jalan lagi di build Windows yang libcurl bawaannya tidak mendukung kompresi dan dulu langsung keluar dengan error sebelum mengirim apa pun. ([#216](https://github.com/MuaraAI/FluxCode/issues/216))
 
 **Ukuran jendela diingat**: FluxCode dibuka lagi pada ukuran terakhir yang kamu pakai, di display tempat kamu meninggalkannya, bukan default 1280x760. Kalau display itu sudah tidak ada, jendela dibuka di tengah display utama sebagai gantinya. ([#218](https://github.com/MuaraAI/FluxCode/issues/218))
+
+**Extension host di root drive**: workspace atau path di root drive Windows (`C:\`) sekarang sampai ke ekstensi sebagai `C:\`, bukan `C:` yang dibaca Windows sebagai direktori saat ini pada drive tersebut dan dulu membuat aktivasi gagal dengan error `EISDIR`, seperti yang terlihat di Maven for Java. ([#215](https://github.com/MuaraAI/FluxCode/issues/215))
 
 **Title bar saat fullscreen**: di macOS, fullscreen bawaan tidak lagi menyisakan celah kosong di kiri title bar, tempat tombol jendela berada saat jendela biasa. Di Linux, padding kiri saat fullscreen tidak lagi dobel. ([#205](https://github.com/MuaraAI/FluxCode/pull/205))
 

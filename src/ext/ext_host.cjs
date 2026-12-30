@@ -137,6 +137,8 @@ class Uri {
     let p = this.path;
     if (process.platform === 'win32' && /^\/[A-Za-z]:/.test(p)) {
       p = p.slice(1).replace(/\//g, '\\');
+      // A bare drive letter is drive-relative on Windows, not the root folder.
+      if (/^[A-Za-z]:$/.test(p)) p += '\\';
     }
     return p;
   }
