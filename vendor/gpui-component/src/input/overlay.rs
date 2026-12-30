@@ -112,6 +112,8 @@ impl LspSnapshot {
 ///
 /// Entirely internal: nothing public is generic over the mode any more.
 pub(crate) trait OverlayMode: InputModeKind + Sized {
+    const SUPPORTS_SEARCH: bool = false;
+
     /// Reads the language-feature state this mode shows, if any.
     fn lsp_snapshot(_state: &InputBaseState<Self>, _cx: &App) -> Option<LspSnapshot> {
         None
@@ -142,6 +144,8 @@ impl OverlayMode for crate::input::InputMode {}
 impl OverlayMode for crate::input::TextareaMode {}
 
 impl OverlayMode for crate::input::EditorMode {
+    const SUPPORTS_SEARCH: bool = true;
+
     fn install_action_handler(state: &Entity<InputBaseState<Self>>, cx: &mut App) {
         let id = state.entity_id();
         state.update(cx, move |state, _| {
@@ -405,6 +409,31 @@ impl<M: OverlayMode> InputOverlayHost<M> {
         }
         InputOverlays { search, floating }
     }
+}
+
+pub(super) fn prime_search_focus<M: OverlayMode>(
+    state: &Entity<InputBaseState<M>>,
+    window: &mut Window,
+    cx: &mut App,
+) {
+    if !M::SUPPORTS_SEARCH {
+        return;
+    }
+    if !cx.has_global::<InputOverlayRegistry<M>>() {
+        cx.set_global(InputOverlayRegistry::<M>::default());
+    }
+    let id = state.entity_id();
+    let host = cx
+        .global_mut::<InputOverlayRegistry<M>>()
+        .hosts
+        .remove(&id)
+        .map(|(_, host)| host)
+        .unwrap_or_else(|| InputOverlayHost::new(state.clone(), window, cx));
+    host.search
+        .update(cx, |panel, cx| panel.prime_focus(window, cx));
+    cx.global_mut::<InputOverlayRegistry<M>>()
+        .hosts
+        .insert(id, (state.downgrade(), host));
 }
 
 pub(super) fn render_overlays<M: OverlayMode>(

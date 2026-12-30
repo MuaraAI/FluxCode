@@ -216,6 +216,13 @@ impl TextInputState {
             .select_all_from_edit_menu(window, cx)))
     }
 
+    /// Focuses the search input immediately when Search/Replace is triggered.
+    pub(super) fn prime_search_focus(&self, window: &mut Window, cx: &mut App) {
+        dispatch!(self, |state| super::overlay::prime_search_focus(
+            state, window, cx
+        ))
+    }
+
     /// Builds and syncs this input's overlays. See [`super::overlay`].
     pub(super) fn render_overlays(
         &self,

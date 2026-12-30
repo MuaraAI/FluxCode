@@ -523,12 +523,23 @@ impl Input {
         search_panel: Option<AnyElement>,
         _: &Window,
     ) -> impl IntoElement {
-        v_flex().size_full().children(search_panel).child(
-            div()
-                .relative()
-                .flex_1()
-                .child(input_state.into_any_element()),
-        )
+        let search_state = input_state.clone();
+        let replace_state = input_state.clone();
+        v_flex()
+            .size_full()
+            .capture_action::<gpui_base::input::Search>(move |_, window, cx| {
+                search_state.prime_search_focus(window, cx);
+            })
+            .capture_action::<gpui_base::input::Replace>(move |_, window, cx| {
+                replace_state.prime_search_focus(window, cx);
+            })
+            .children(search_panel)
+            .child(
+                div()
+                    .relative()
+                    .flex_1()
+                    .child(input_state.into_any_element()),
+            )
     }
 }
 
