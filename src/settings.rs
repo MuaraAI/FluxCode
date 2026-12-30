@@ -2916,7 +2916,7 @@ impl Workbench {
                 .child(self.render_soul_files(cx))
                 .into_any_element()]),
             SettingsSection::Shortcuts => self.render_shortcuts_card(None),
-            SettingsSection::About => self.render_about_section(),
+            SettingsSection::About => self.render_about_section(cx),
         }
     }
 
@@ -2973,7 +2973,7 @@ impl Workbench {
         settings_card(rows)
     }
 
-    fn render_about_section(&self) -> AnyElement {
+    fn render_about_section(&self, cx: &mut Context<Self>) -> AnyElement {
         let engine = if crate::accel::zig_enabled() {
             tr("Rust + Zig SIMD")
         } else {
@@ -3004,7 +3004,12 @@ impl Workbench {
                                     .flex_wrap()
                                     .child(Button::new("about-repo").label(tr("Open the repository")).xsmall().on_click(|_, _, cx| cx.open_url(REPO_URL)))
                                     .child(Button::new("about-issue").label(tr("Report a problem")).xsmall().ghost().on_click(|_, _, cx| cx.open_url(ISSUES_URL)))
-                                    .child(Button::new("about-changes").label(tr("What changed")).xsmall().ghost().on_click(|_, w, cx| w.dispatch_action(Box::new(crate::workbench::ShowWhatsNew), cx))),
+                                    .child(Button::new("about-changes").label(tr("What changed")).xsmall().ghost().on_click(|_, w, cx| w.dispatch_action(Box::new(crate::workbench::ShowWhatsNew), cx)))
+                                    .child(Button::new("about-copy-version").label(tr("Copy version")).xsmall().ghost().on_click(cx.listener(|this, _, _, cx| {
+                                        cx.write_to_clipboard(ClipboardItem::new_string(crate::update::BUILD.to_string()));
+                                        this.status = crate::trf!("Copied: {0}"; 0 => crate::update::BUILD).into();
+                                        cx.notify();
+                                    }))),
                             )
                             .child(div().text_color(c(theme::FG_DIM)).child(format!("github.com/MuaraAI/FluxCode · {}", crate::update::BUILD))),
                     )
