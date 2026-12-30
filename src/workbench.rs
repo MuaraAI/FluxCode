@@ -1549,7 +1549,11 @@ impl Workbench {
         }
         self.menubar.recent.push_folder(root.clone());
         self.root = Some(root.clone());
-        let previous = std::mem::replace(&mut self.wsl, crate::remote::WslTarget::from_path(&root));
+        let mut target = crate::remote::WslTarget::from_path(&root);
+        if let Some(t) = &mut target {
+            t.shell = crate::remote::user_shell(&t.distro.clone());
+        }
+        let previous = std::mem::replace(&mut self.wsl, target);
         if previous.as_ref().map(|t| t.distro.clone())
             != self.wsl.as_ref().map(|t| t.distro.clone())
         {

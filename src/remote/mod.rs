@@ -11,4 +11,5 @@ pub use paths::WslTarget;
 pub use server::serve;
 pub use wsl::{
     available, distros, home_dir, list_dirs, program_command, program_command_env, shell_command,
+    user_shell,
 };
