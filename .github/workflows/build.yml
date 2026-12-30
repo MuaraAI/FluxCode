@@ -7,9 +7,9 @@ name: Build
 on:
   push:
     branches: [main]
-    paths-ignore: ["**.md", "website/**", "LICENSE", "install.sh", "install.ps1", ".github/ISSUE_TEMPLATE/**", ".github/workflows/issue-*.yml", ".github/workflows/pr-*.yml", ".github/scripts/**", ".github/pr-check.json", ".github/CODEOWNERS"]
+    paths-ignore: ["**.md", "website/**", "docs/**", "assets/screenshots/**", "tools/bench/**", "tools/website/**", "tools/backgrounds/**", "changelog.flux", "LICENSE", "README*", "install.sh", "install.ps1", ".github/ISSUE_TEMPLATE/**", ".github/workflows/issue-*.yml", ".github/workflows/pr-*.yml", ".github/scripts/**", ".github/pr-check.json", ".github/CODEOWNERS"]
   pull_request:
-    paths-ignore: ["**.md", "website/**", "LICENSE", ".github/ISSUE_TEMPLATE/**"]
+    paths-ignore: ["**.md", "website/**", "docs/**", "assets/screenshots/**", "tools/bench/**", "tools/website/**", "tools/backgrounds/**", "changelog.flux", "LICENSE", "README*", "install.sh", "install.ps1", ".github/ISSUE_TEMPLATE/**"]
   workflow_dispatch:
 
 concurrency:
@@ -266,16 +266,12 @@ jobs:
           if-no-files-found: ignore
 
   release:
-    # macOS runners are sometimes not available at all ("The job was not acquired by
-    # Runner of type hosted"): the job is then cancelled without running. A build that
-    # passed on Windows and Linux still ships, without the macOS files that time. A
-    # macOS job that ran and failed still stops the release.
+    # Publish Windows & Linux immediately without waiting for the macOS runner queue;
+    # release-macos uploads macOS artifacts to the same release asynchronously.
     if: >-
-      always() &&
       github.event_name != 'pull_request' && github.ref == 'refs/heads/main' &&
-      needs.stamp.result == 'success' && needs.windows.result == 'success' && needs.linux.result == 'success' &&
-      (needs.macos.result == 'success' || needs.macos.result == 'cancelled')
-    needs: [stamp, windows, linux, macos]
+      needs.stamp.result == 'success' && needs.windows.result == 'success' && needs.linux.result == 'success'
+    needs: [stamp, windows, linux]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -297,12 +293,10 @@ jobs:
           if [ -z "$prev" ]; then
             prev=$(git tag -l 'BuildDev-*' | sort | tail -n 1)
           fi
-          # The macOS screenshot is a CI artifact, not a release file.
           rm -f dist/*.png
           setup=$(cd dist && ls *windows-x64-setup.exe)
           win=$(cd dist && ls *windows-x64.zip)
           lin=$(cd dist && ls *linux-x64.tar.gz)
-          mac=$(cd dist && ls *macos-universal.dmg 2>/dev/null || true)
           {
             if [ "$PRERELEASE" = "true" ]; then
               echo "Pre-release of FluxCode, made from \`${GITHUB_SHA::7}\`."
@@ -325,26 +319,16 @@ jobs:
             echo "| System | File | Install |"
             echo "| --- | --- | --- |"
             echo "| Windows 10/11, x64 | \`$setup\` | Run it (no admin needed) |"
-            if [ -n "$mac" ]; then
-              echo "| macOS 11+, Apple silicon and Intel | \`$mac\` | Open it, drag FluxCode to Applications; the first open asks once (Privacy & Security > Open Anyway) |"
-            fi
+            echo "| macOS 11+, Apple silicon and Intel | \`FluxCode-$BUILD-macos-universal.dmg\` | Uploads asynchronously once the macOS build finishes (or \`brew install --cask muaraai/tap/fluxcode\`) |"
             echo "| Linux, x64 (glibc 2.35+) | \`$lin\` | Extract, run \`./install.sh\` |"
             echo "| Windows, portable | \`$win\` | Extract; \`FluxCode.exe\` runs from the folder, \`Install.cmd\` installs it |"
             echo
             echo "Already installed? FluxCode offers this release in the bottom-right corner and updates itself."
-            if [ -z "$mac" ]; then
-              echo
-              echo "No macOS files this time: GitHub had no macOS runner free for this build. The next build brings them back."
-            fi
           } > notes.md
           cat notes.md
       - name: Update legacy BuildDev upgrade bridge
         if: env.PRERELEASE == 'true'
         run: |
-          # Old BuildDev-* installs only recognize tags starting with "BuildDev-".
-          # Keeping one prerelease bridge (updated before publishing $BUILD so $BUILD
-          # always stays newest at the top of Releases) lets legacy installs upgrade
-          # straight to the latest versioned pre-release in one click.
           BRIDGE_TAG="BuildDev-2026-12-31-23-59-59"
           prev_legacy=$(git tag -l 'BuildDev-*' | grep -v "^${BRIDGE_TAG}$" | sort | tail -n 1 || true)
           if [ -n "$prev_legacy" ]; then
@@ -398,6 +382,53 @@ jobs:
               --title "FluxCode $BUILD" \
               --notes-file notes.md \
               --latest
+          fi
+
+  release-macos:
+    if: >-
+      github.event_name != 'pull_request' && github.ref == 'refs/heads/main' &&
+      needs.stamp.result == 'success' && needs.macos.result == 'success' && needs.release.result == 'success'
+    needs: [stamp, macos, release]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      BUILD: ${{ needs.stamp.outputs.build }}
+      PRERELEASE: ${{ needs.stamp.outputs.prerelease }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: macos
+          path: dist
+      - name: Upload macOS assets
+        run: gh release upload "$BUILD" dist/* --clobber
+      - name: Update checksums
+        run: |
+          mkdir -p sums
+          gh release download "$BUILD" -p "SHA256SUMS.txt" -D sums || true
+          (cd dist && sha256sum FluxCode-*) > sums/macos.txt
+          if [ -f sums/SHA256SUMS.txt ]; then
+            grep -v "macos-universal" sums/SHA256SUMS.txt > sums/merged.txt || true
+            cat sums/macos.txt >> sums/merged.txt
+          else
+            cp sums/macos.txt sums/merged.txt
+          fi
+          mv sums/merged.txt sums/SHA256SUMS.txt
+          gh release upload "$BUILD" sums/SHA256SUMS.txt --clobber
+      - name: Update legacy BuildDev macOS bridge
+        if: env.PRERELEASE == 'true'
+        run: |
+          BRIDGE_TAG="BuildDev-2026-12-31-23-59-59"
+          mkdir -p bridge
+          for f in dist/*.update.xz; do
+            [ -f "$f" ] || continue
+            base=$(basename "$f")
+            suffix="${base#FluxCode-${BUILD}-}"
+            cp "$f" "bridge/FluxCode-${BRIDGE_TAG}-${suffix}"
+          done
+          if [ -n "$(ls -A bridge 2>/dev/null)" ] && gh release view "$BRIDGE_TAG" >/dev/null 2>&1; then
+            gh release upload "$BRIDGE_TAG" bridge/* --clobber
           fi
       - name: Update Homebrew tap
         if: env.HOMEBREW_TAP_TOKEN != ''
