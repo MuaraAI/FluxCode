@@ -275,8 +275,10 @@ fn compute_col_specs(t: &MdTable) -> Vec<ColSpec> {
             // Keep numbers & byte units (e.g. "33.71 MB", "~41.2 MB", "5,307") strictly on one line.
             (content_chars as f32 * 7.8 + 28.0).clamp(64.0, 148.0)
         } else {
-            // Short folder/category names stay single-line; long file paths get generous scrollable room.
-            (content_chars as f32 * 7.4 + 28.0).clamp(84.0, 440.0)
+            // Keep headers legible while letting long text wrap inside narrow agent panels.
+            let header_w = hdr_len as f32 * 7.4 + 44.0;
+            let cell_w = content_chars as f32 * 7.4 + 28.0;
+            header_w.max(cell_w).clamp(72.0, 180.0)
         };
         if !numeric && widest_text_ix.is_none_or(|(_, best)| content_chars > best) {
             widest_text_ix = Some((col, content_chars));
@@ -709,6 +711,7 @@ pub(super) fn render(
                 .min_w(px(w))
                 .when(spec.flex_grow, |d| d.flex_1())
                 .when(!spec.flex_grow, |d| d.w(px(w)).flex_none())
+                .overflow_hidden()
                 .when(col_ix > 0, |d| {
                     d.border_l_1().border_color(c(theme::BORDER))
                 })
@@ -756,7 +759,7 @@ pub(super) fn render(
         h_flex()
             .id(SharedString::from(format!("{key}-row-{row_ix}")))
             .w_full()
-            .items_center()
+            .items_stretch()
             .when(is_total, |d| {
                 d.bg(c(theme::BG_ELEVATED))
                     .border_t_1()
@@ -782,15 +785,30 @@ pub(super) fn render(
                     && (raw.contains(['~', '[', '*', '`'])
                         || raw.starts_with('_') && raw.ends_with('_'));
                 let contents = if rich && !raw.is_empty() {
-                    TextView::markdown(
-                        SharedString::from(format!("{key}-text-{row_ix}-{col_ix}")),
-                        raw.to_owned(),
-                    )
-                    .text_xs()
-                    .into_any_element()
+                    div()
+                        .w_full()
+                        .min_w_0()
+                        .child(
+                            TextView::markdown(
+                                SharedString::from(format!("{key}-text-{row_ix}-{col_ix}")),
+                                raw.to_owned(),
+                            )
+                            .text_xs(),
+                        )
+                        .into_any_element()
+                } else if spec.numeric {
+                    div()
+                        .w_full()
+                        .min_w_0()
+                        .overflow_hidden()
+                        .text_ellipsis()
+                        .whitespace_nowrap()
+                        .child(cell.text.clone())
+                        .into_any_element()
                 } else {
                     div()
-                        .whitespace_nowrap()
+                        .w_full()
+                        .min_w_0()
                         .child(cell.text.clone())
                         .into_any_element()
                 };
@@ -806,6 +824,7 @@ pub(super) fn render(
                     .min_w(px(w))
                     .when(spec.flex_grow, |d| d.flex_1())
                     .when(!spec.flex_grow, |d| d.w(px(w)).flex_none())
+                    .overflow_hidden()
                     .px_2p5()
                     .py_1p5()
                     .flex()
@@ -813,8 +832,10 @@ pub(super) fn render(
                     .when(col_ix > 0, |d| {
                         d.border_l_1().border_color(c(theme::BORDER))
                     })
-                    .when(spec.align == Align::Right, |d| d.justify_end())
-                    .when(spec.align == Align::Center, |d| d.justify_center())
+                    .when(spec.align == Align::Right, |d| d.justify_end().text_right())
+                    .when(spec.align == Align::Center, |d| {
+                        d.justify_center().text_center()
+                    })
                     .text_xs()
                     .when(spec.numeric || cell.code || is_link, |d| {
                         d.font_family("Cascadia Code")
@@ -892,7 +913,7 @@ pub(super) fn render(
                         .id(SharedString::from(format!("{key}-scroll")))
                         .w_full()
                         .min_w_0()
-                        .overflow_hidden()
+                        .overflow_x_scroll()
                         .track_scroll(&scroll)
                         .pb(px(10.))
                         .child(
@@ -987,5 +1008,16 @@ mod tests {
         table.rows[0][0] = "hello, world".into();
         assert!(table_to_csv(&table).starts_with("Folder,Size,Files\n\"hello, world\",1.60 MB,4\n"));
         assert!(table_to_markdown(&table).contains("| Folder | Size | Files |"));
+    }
+
+    #[test]
+    fn caps_text_column_min_width_for_narrow_panels() {
+        let mut table = example();
+        table.rows[0][0] =
+            "a_very_long_description_that_would_otherwise_force_wide_horizontal_overflow_in_sidebar"
+                .into();
+        let specs = compute_col_specs(&table);
+        assert!(specs[0].flex_grow);
+        assert!(specs[0].min_w <= 180.0);
     }
 }
