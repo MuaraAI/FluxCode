@@ -125,7 +125,12 @@ mod tests {
 
     #[test]
     fn a_line_runs_through_the_interactive_user_shell() {
-        let t = WslTarget { distro: "Ubuntu".into(), linux_root: "/home/me".into(), unc_root: Default::default(), shell: "/bin/zsh".into() };
+        let t = WslTarget {
+            distro: "Ubuntu".into(),
+            linux_root: "/home/me".into(),
+            unc_root: Default::default(),
+            shell: "/bin/zsh".into(),
+        };
         let cmd = shell_command(&t, "/home/me", "ls -la");
         let args: Vec<String> = cmd.get_args().map(|a| a.to_string_lossy().into_owned()).collect();
         assert_eq!(args[0..5], ["-d", "Ubuntu", "--exec", "sh", "-c"]);
@@ -135,7 +140,12 @@ mod tests {
 
     #[test]
     fn a_line_falls_back_to_bash_or_sh_without_a_user_shell() {
-        let t = WslTarget { distro: "Ubuntu".into(), linux_root: "/home/me".into(), unc_root: Default::default(), shell: String::new() };
+        let t = WslTarget {
+            distro: "Ubuntu".into(),
+            linux_root: "/home/me".into(),
+            unc_root: Default::default(),
+            shell: String::new(),
+        };
         let cmd = shell_command(&t, "/home/me", "ls -la");
         let args: Vec<String> = cmd.get_args().map(|a| a.to_string_lossy().into_owned()).collect();
         assert_eq!(
@@ -169,7 +179,12 @@ mod tests {
 
     #[test]
     fn a_program_keeps_its_arguments() {
-        let t = WslTarget { distro: "Ubuntu".into(), linux_root: "/home/me".into(), unc_root: Default::default(), shell: String::new() };
+        let t = WslTarget {
+            distro: "Ubuntu".into(),
+            linux_root: "/home/me".into(),
+            unc_root: Default::default(),
+            shell: String::new(),
+        };
         let cmd = program_command(&t, "/home/me", "git", &["status", "--porcelain"]);
         let args: Vec<String> = cmd.get_args().map(|a| a.to_string_lossy().into_owned()).collect();
         assert_eq!(args[6..], ["--", "/home/me", "git", "status", "--porcelain"]);
@@ -177,7 +192,12 @@ mod tests {
 
     #[test]
     fn environment_is_exported_inside_the_distro() {
-        let t = WslTarget { distro: "Ubuntu".into(), linux_root: "/home/me".into(), unc_root: Default::default(), shell: String::new() };
+        let t = WslTarget {
+            distro: "Ubuntu".into(),
+            linux_root: "/home/me".into(),
+            unc_root: Default::default(),
+            shell: String::new(),
+        };
         let cmd = program_command_env(&t, "/home/me", &[("GIT_TERMINAL_PROMPT", "0")], "git", &["status"]);
         let args: Vec<String> = cmd.get_args().map(|a| a.to_string_lossy().into_owned()).collect();
         assert!(args[5].contains("export GIT_TERMINAL_PROMPT='0';"), "{}", args[5]);

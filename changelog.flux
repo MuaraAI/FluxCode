@@ -10,6 +10,14 @@
 //   @en / @id                the Markdown that follows is English / Indonesian
 // Lines starting with // before the first @release are comments.
 
+@release 2026-12-30
+@title en: WSL terminal now runs through your login shell
+@title id: Terminal WSL sekarang jalan lewat shell login kamu
+@en
+**WSL terminal shell**: lines typed in the terminal of a WSL workspace now run through the distro's interactive login shell instead of `sh -lc`, so PATH additions that live in `.bashrc` (nvm, fnm, mise, lerd) are picked up and `npm` resolves to the Linux copy instead of the Windows shim. ([#217](https://github.com/MuaraAI/FluxCode/pull/217))
+@id
+**Shell terminal WSL**: baris yang diketik di terminal workspace WSL sekarang jalan lewat shell login interaktif distro, bukan `sh -lc`, jadi tambahan PATH di `.bashrc` (nvm, fnm, mise, lerd) ikut terbaca dan `npm` menunjuk ke salinan Linux, bukan shim Windows. ([#217](https://github.com/MuaraAI/FluxCode/pull/217))
+
 @release 2026-12-18
 @title en: Chinese UI localization and a title bar fix for fullscreen on macOS
 @title id: Lokalisasi UI bahasa Mandarin dan perbaikan title bar saat fullscreen di macOS
