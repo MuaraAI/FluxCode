@@ -99,6 +99,19 @@ See the [benchmark](#benchmark) for the test dates and how launch and idle memor
 
 Latest pre-release: [Releases](https://github.com/MuaraAI/FluxCode/releases) (versioned pre-release builds from `main`, one-click in-app updates).
 
+```sh
+# Linux (x64) / macOS
+curl -fsSL https://fluxcode.muaraai.com/install.sh | sh
+
+# macOS (Homebrew)
+brew install --cask muaraai/tap/fluxcode
+```
+
+```powershell
+# Windows (x64, PowerShell)
+irm https://fluxcode.muaraai.com/install.ps1 | iex
+```
+
 | Platform | Package | Install |
 | --- | --- | --- |
 | Windows (x64) | `...-windows-x64-setup.exe` | Run installer (per-user, no admin) |
