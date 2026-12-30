@@ -316,10 +316,23 @@ jobs:
             echo
             echo "## Download"
             echo
+            echo '```sh'
+            echo '# Linux (x64) / macOS'
+            echo 'curl -fsSL https://fluxcode.muaraai.com/install.sh | sh'
+            echo
+            echo '# macOS (Homebrew)'
+            echo 'brew install muaraai/tap/fluxcode'
+            echo '```'
+            echo
+            echo '```powershell'
+            echo '# Windows (x64, PowerShell)'
+            echo 'irm https://fluxcode.muaraai.com/install.ps1 | iex'
+            echo '```'
+            echo
             echo "| System | File | Install |"
             echo "| --- | --- | --- |"
             echo "| Windows 10/11, x64 | \`$setup\` | Run it (no admin needed) |"
-            echo "| macOS 11+, Apple silicon and Intel | \`FluxCode-$BUILD-macos-universal.dmg\` | Uploads asynchronously once the macOS build finishes (or \`brew install --cask muaraai/tap/fluxcode\`) |"
+            echo "| macOS 11+, Apple silicon and Intel | \`FluxCode-$BUILD-macos-universal.dmg\` | Uploads asynchronously once the macOS build finishes (or \`brew install muaraai/tap/fluxcode\`) |"
             echo "| Linux, x64 (glibc 2.35+) | \`$lin\` | Extract, run \`./install.sh\` |"
             echo "| Windows, portable | \`$win\` | Extract; \`FluxCode.exe\` runs from the folder, \`Install.cmd\` installs it |"
             echo
