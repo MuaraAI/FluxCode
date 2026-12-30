@@ -29,6 +29,8 @@
 **Title bar in fullscreen**: on macOS, native fullscreen no longer leaves an empty gap on the left of the title bar where the window buttons sit in a normal window. On Linux, the left padding in fullscreen is no longer doubled. ([#205](https://github.com/MuaraAI/FluxCode/pull/205))
 
 **Agent Markdown crash fix**: an agent reply that starts with an unclosed frontmatter fence and ends with a list no longer crashes the app while it renders. ([#213](https://github.com/MuaraAI/FluxCode/issues/213))
+
+**Agent message actions**: a completed agent message gets a Copy button, plus a More actions menu with Reply, which quotes the message into the input box without dropping the draft you were typing, and Save to Markdown. ([#210](https://github.com/MuaraAI/FluxCode/pull/210))
 @id
 **Lokalisasi UI bahasa Mandarin**: menambahkan terjemahan antarmuka Mandarin Sederhana (`简体中文`) untuk menu, pengaturan, panel, dan pesan, lengkap dengan deteksi locale otomatis di Windows dan POSIX serta pilihan `简体中文` di Settings > Language. ([#211](https://github.com/MuaraAI/FluxCode/pull/211))
 
@@ -37,6 +39,8 @@
 **Title bar saat fullscreen**: di macOS, fullscreen bawaan tidak lagi menyisakan celah kosong di kiri title bar, tempat tombol jendela berada saat jendela biasa. Di Linux, padding kiri saat fullscreen tidak lagi dobel. ([#205](https://github.com/MuaraAI/FluxCode/pull/205))
 
 **Perbaikan crash Markdown agen**: balasan agen yang diawali fence frontmatter yang belum tertutup dan diakhiri list tidak lagi membuat aplikasi crash saat dirender. ([#213](https://github.com/MuaraAI/FluxCode/issues/213))
+
+**Aksi pesan agen**: pesan agen yang sudah selesai sekarang punya tombol Salin, plus menu Tindakan lainnya dengan Balas, yang mengutip pesan ke kotak input tanpa menghapus draf yang sedang kamu ketik, dan Simpan sebagai Markdown. ([#210](https://github.com/MuaraAI/FluxCode/pull/210))
 
 @release 2026-12-14
 @title en: Restricted Mode, hot exit, local history, checked updates, VS Code settings import, Open VSX, Nix, and Liquid glass off by default

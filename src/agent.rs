@@ -7,6 +7,7 @@ use gpui_kit::component::{
     button::{Button, ButtonVariants},
     h_flex,
     input::{InputEvent, InputState, Textarea, TextareaState},
+    menu::{DropdownMenu, PopupMenu, PopupMenuItem},
     v_flex, Icon, IconName, Selectable, Sizable,
 };
 use gpui_kit::{prelude::FluentBuilder, *};
@@ -7436,7 +7437,7 @@ impl Workbench {
     fn render_agent_item(
         &mut self,
         i: usize,
-        _window: &mut Window,
+        window: &mut Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let a = &self.agent;
@@ -7685,17 +7686,136 @@ impl Workbench {
                     &extracted_links,
                     &a.link_previews,
                 );
+                let is_last_text_in_turn = !a.items[i + 1..]
+                    .iter()
+                    .take_while(|x| !matches!(x, Item::User(_)))
+                    .any(|x| matches!(x, Item::Text(_)));
+                let show_copy =
+                    is_last_text_in_turn && !(busy && last_item) && !cleaned.trim().is_empty();
+                let mut box_el = v_flex().w_full().min_w_0().gap_1().child(md_el);
                 if let Some(previews) = previews {
-                    v_flex()
-                        .w_full()
-                        .min_w_0()
-                        .gap_1()
-                        .child(md_el)
-                        .child(previews)
-                        .into_any_element()
-                } else {
-                    md_el
+                    box_el = box_el.child(previews);
                 }
+                if show_copy {
+                    let copy_text = cleaned.to_string();
+                    let reply_text = copy_text.clone();
+                    let save_text = copy_text.clone();
+                    let reply_input = a.input.clone();
+                    let root_dir = self.root.clone();
+                    let copied_gen = window.use_keyed_state(
+                        SharedString::from(format!("ag-copied-{}-{i}", a.key)),
+                        cx,
+                        |_, _| 0u64,
+                    );
+                    let is_copied = *copied_gen.read(cx) > 0;
+
+                    let workbench_weak = cx.entity().downgrade();
+                    let more = Button::new(SharedString::from(format!("ag-more-{}-{i}", a.key)))
+                        .icon(IconName::Ellipsis)
+                        .ghost()
+                        .xsmall()
+                        .tooltip(tr("More actions"))
+                        .dropdown_menu(move |menu: PopupMenu, _, _| {
+                            let reply_input = reply_input.clone();
+                            let reply_text = reply_text.clone();
+                            let root_dir = root_dir.clone();
+                            let save_text = save_text.clone();
+                            let workbench_weak = workbench_weak.clone();
+                            menu.item(PopupMenuItem::new(tr("Reply")).on_click(move |_, w, cx| {
+                                let quoted = reply_text
+                                    .lines()
+                                    .map(|l| format!("> {l}"))
+                                    .collect::<Vec<_>>()
+                                    .join("\n")
+                                    + "\n\n";
+                                reply_input.update(cx, |s, cx| {
+                                    let cur = s.value().trim().to_string();
+                                    let merged = if cur.is_empty() {
+                                        quoted.clone()
+                                    } else {
+                                        format!("{quoted}{cur}")
+                                    };
+                                    s.set_value(merged, w, cx);
+                                });
+                            }))
+                            .item(
+                                PopupMenuItem::new(tr("Save to Markdown")).on_click(
+                                    move |_, _w, cx| {
+                                        let dir =
+                                            root_dir.clone().unwrap_or_else(std::env::temp_dir);
+                                        let rx =
+                                            cx.prompt_for_new_path(&dir, Some("agent-response.md"));
+                                        let save_text = save_text.clone();
+                                        let workbench_weak = workbench_weak.clone();
+                                        cx.spawn(async move |cx| {
+                                            let dest = match rx.await {
+                                                Ok(Ok(Some(dest))) => dest,
+                                                _ => return,
+                                            };
+                                            let res = cx
+                                                .background_spawn(async move {
+                                                    std::fs::write(dest, save_text)
+                                                })
+                                                .await;
+                                            let _ = workbench_weak.update(cx, |this, cx| {
+                                                if let Err(e) = res {
+                                                    this.status = e.to_string().into();
+                                                }
+                                                cx.notify();
+                                            });
+                                        })
+                                        .detach();
+                                    },
+                                ),
+                            )
+                        });
+
+                    box_el = box_el.child(
+                        h_flex()
+                            .w_full()
+                            .justify_start()
+                            .items_center()
+                            .gap_1()
+                            .child(
+                                Button::new(SharedString::from(format!("ag-copy-{}-{i}", a.key)))
+                                    .icon(if is_copied {
+                                        IconName::Check
+                                    } else {
+                                        IconName::Copy
+                                    })
+                                    .label(if is_copied { tr("Copied") } else { tr("Copy") })
+                                    .ghost()
+                                    .xsmall()
+                                    .tooltip(tr("Copy"))
+                                    .on_click(move |_, _, cx| {
+                                        cx.write_to_clipboard(ClipboardItem::new_string(
+                                            copy_text.clone(),
+                                        ));
+                                        let mut target = 0u64;
+                                        copied_gen.update(cx, |v, cx| {
+                                            *v = v.wrapping_add(1).max(1);
+                                            target = *v;
+                                            cx.notify();
+                                        });
+                                        let weak = copied_gen.downgrade();
+                                        cx.spawn(async move |cx| {
+                                            cx.background_executor()
+                                                .timer(std::time::Duration::from_millis(1500))
+                                                .await;
+                                            let _ = weak.update(cx, |v, cx| {
+                                                if *v == target {
+                                                    *v = 0;
+                                                    cx.notify();
+                                                }
+                                            });
+                                        })
+                                        .detach();
+                                    }),
+                            )
+                            .child(more),
+                    );
+                }
+                box_el.into_any_element()
             }
             Item::Thought(t) => {
                 let open = a.open_thoughts.contains(&i);
