@@ -39,6 +39,8 @@
 **Agent table layout fix**: Markdown tables in Agent messages now wrap long text inside narrow panels instead of overflowing and overlapping adjacent columns, and support horizontal scrolling when needed. ([#225](https://github.com/MuaraAI/FluxCode/pull/225))
 
 **Copy version in About**: Settings > About FluxCode now has a Copy version button to copy the current build string straight to the clipboard.
+
+**Editor Find focus fix**: typing immediately after pressing `Ctrl+F` no longer drops the first character into the editor before the search box receives focus.
 @id
 **Lokalisasi UI bahasa Mandarin**: menambahkan terjemahan antarmuka Mandarin Sederhana (`简体中文`) untuk menu, pengaturan, panel, dan pesan, lengkap dengan deteksi locale otomatis di Windows dan POSIX serta pilihan `简体中文` di Settings > Language. ([#211](https://github.com/MuaraAI/FluxCode/pull/211))
 
@@ -57,6 +59,8 @@
 **Perbaikan tata letak tabel agen**: tabel Markdown di pesan Agent sekarang membungkus teks panjang di panel sempit agar tidak meluber dan menimpa kolom sebelah, serta mendukung gulir horizontal saat dibutuhkan. ([#225](https://github.com/MuaraAI/FluxCode/pull/225))
 
 **Salin versi di Tentang FluxCode**: Pengaturan > Tentang FluxCode sekarang punya tombol Salin versi untuk menyalin nomor build aktif langsung ke clipboard.
+
+**Perbaikan fokus Find di editor**: langsung mengetik setelah menekan `Ctrl+F` tidak lagi kehilangan huruf pertama sebelum kotak pencarian menerima fokus.
 
 @release 2026-12-14
 @title en: Restricted Mode, hot exit, local history, checked updates, VS Code settings import, Open VSX, Nix, and Liquid glass off by default

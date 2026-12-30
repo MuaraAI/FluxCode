@@ -64,6 +64,8 @@ pub(super) struct SearchPanel<M: crate::input::overlay::OverlayMode> {
     replace_input: Entity<InputState>,
     session: gpui_base::input::SearchSession,
     input_width: Pixels,
+    primed_open: bool,
+    primed_value: gpui::SharedString,
 
     _subscriptions: Vec<Subscription>,
 }
@@ -117,9 +119,21 @@ impl<M: crate::input::overlay::OverlayMode> SearchPanel<M> {
                 replace_input,
                 session: gpui_base::input::SearchSession::default(),
                 input_width: Pixels::ZERO,
+                primed_open: false,
+                primed_value: gpui::SharedString::default(),
                 _subscriptions,
             }
         })
+    }
+
+    pub(super) fn prime_focus(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.session.open = true;
+        self.primed_open = true;
+        self.primed_value = self.search_input.read(cx).value();
+        self.search_input.update(cx, |input, cx| {
+            input.focus(window, cx);
+            input.select_all(window, cx);
+        });
     }
 
     pub(super) fn show_with_focus(
@@ -131,19 +145,26 @@ impl<M: crate::input::overlay::OverlayMode> SearchPanel<M> {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        let was_primed = std::mem::take(&mut self.primed_open);
+        let primed_value = std::mem::take(&mut self.primed_value);
         self.session.open = true;
         self.session.replace_mode = replace_mode;
-        if focus {
+        if focus && !was_primed {
             self.search_input
                 .update(cx, |input, cx| input.focus(window, cx));
         }
 
-        self.search_input.update(cx, |this, cx| {
-            if selected_text.len() > 0 {
-                this.set_value(selected_text.to_string(), window, cx);
-            }
-            this.select_all(window, cx);
-        });
+        let user_typed = was_primed && self.search_input.read(cx).value() != primed_value;
+        if !user_typed {
+            self.search_input.update(cx, |this, cx| {
+                if selected_text.len() > 0 {
+                    this.set_value(selected_text.to_string(), window, cx);
+                }
+                if !was_primed || selected_text.len() > 0 {
+                    this.select_all(window, cx);
+                }
+            });
+        }
 
         // The `set_value` does not emit `InputEvent::Change`, so update the query
         // here to match the value of the search input.
