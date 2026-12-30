@@ -279,6 +279,7 @@ jobs:
       BUILD: ${{ needs.stamp.outputs.build }}
       PRERELEASE: ${{ needs.stamp.outputs.prerelease }}
       GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -409,6 +410,7 @@ jobs:
       BUILD: ${{ needs.stamp.outputs.build }}
       PRERELEASE: ${{ needs.stamp.outputs.prerelease }}
       GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
     steps:
       - uses: actions/download-artifact@v4
         with:
@@ -444,10 +446,13 @@ jobs:
             gh release upload "$BRIDGE_TAG" bridge/* --clobber
           fi
       - name: Update Homebrew tap
-        if: env.HOMEBREW_TAP_TOKEN != ''
         env:
           HOMEBREW_TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
         run: |
+          if [ -z "$HOMEBREW_TAP_TOKEN" ]; then
+            echo "HOMEBREW_TAP_TOKEN not set; skipping Homebrew tap update."
+            exit 0
+          fi
           mac=$(cd dist && ls *macos-universal.dmg 2>/dev/null || true)
           if [ -z "$mac" ]; then
             echo "No macOS DMG in this build; skipping Homebrew tap update."
