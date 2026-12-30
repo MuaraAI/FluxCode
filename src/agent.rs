@@ -7,6 +7,7 @@ use gpui_kit::component::{
     button::{Button, ButtonVariants},
     h_flex,
     input::{InputEvent, InputState, Textarea, TextareaState},
+    menu::{DropdownMenu, PopupMenu, PopupMenuItem},
     v_flex, Icon, IconName, Selectable, Sizable,
 };
 use gpui_kit::{prelude::FluentBuilder, *};
@@ -7706,112 +7707,68 @@ impl Workbench {
                         cx,
                         |_, _| 0u64,
                     );
-                    let menu_open = window.use_keyed_state(
-                        SharedString::from(format!("ag-more-open-{}-{i}", a.key)),
-                        cx,
-                        |_, _| false,
-                    );
                     let is_copied = *copied_gen.read(cx) > 0;
-                    let is_menu_open = *menu_open.read(cx);
 
-                    let mut more_wrap = div().relative().child(
-                        Button::new(SharedString::from(format!("ag-more-{}-{i}", a.key)))
-                            .label("···")
-                            .ghost()
-                            .xsmall()
-                            .tooltip(tr("More actions"))
-                            .on_click({
-                                let menu_open = menu_open.clone();
-                                move |_, _, cx| {
-                                    menu_open.update(cx, |v, cx| {
-                                        *v = !*v;
-                                        cx.notify();
-                                    });
-                                }
-                            }),
-                    );
-
-                    if is_menu_open {
-                        let menu_open_out = menu_open.clone();
-                        let menu_open_reply = menu_open.clone();
-                        let menu_open_save = menu_open.clone();
-                        more_wrap = more_wrap.child(deferred(
-                            anchored()
-                                .snap_to_window_with_margin(px(8.))
-                                .child(
-                                    v_flex()
-                                        .items_start()
-                                        .gap_px()
-                                        .p_1()
-                                        .mt_1()
-                                        .min_w(px(160.))
-                                        .rounded(px(8.))
-                                        .bg(c(theme::BG_ELEVATED))
-                                        .border_1()
-                                        .border_color(c(theme::BORDER))
-                                        .shadow_md()
-                                        .on_mouse_down_out(move |_, _, cx| {
-                                            menu_open_out.update(cx, |v, cx| {
-                                                *v = false;
+                    let workbench_weak = cx.entity().downgrade();
+                    let more = Button::new(SharedString::from(format!("ag-more-{}-{i}", a.key)))
+                        .icon(IconName::Ellipsis)
+                        .ghost()
+                        .xsmall()
+                        .tooltip(tr("More actions"))
+                        .dropdown_menu(move |menu: PopupMenu, _, _| {
+                            let reply_input = reply_input.clone();
+                            let reply_text = reply_text.clone();
+                            let root_dir = root_dir.clone();
+                            let save_text = save_text.clone();
+                            let workbench_weak = workbench_weak.clone();
+                            menu.item(PopupMenuItem::new(tr("Reply")).on_click(move |_, w, cx| {
+                                let quoted = reply_text
+                                    .lines()
+                                    .map(|l| format!("> {l}"))
+                                    .collect::<Vec<_>>()
+                                    .join("\n")
+                                    + "\n\n";
+                                reply_input.update(cx, |s, cx| {
+                                    let cur = s.value().trim().to_string();
+                                    let merged = if cur.is_empty() {
+                                        quoted.clone()
+                                    } else {
+                                        format!("{quoted}{cur}")
+                                    };
+                                    s.set_value(merged, w, cx);
+                                });
+                            }))
+                            .item(
+                                PopupMenuItem::new(tr("Save to Markdown")).on_click(
+                                    move |_, _w, cx| {
+                                        let dir =
+                                            root_dir.clone().unwrap_or_else(std::env::temp_dir);
+                                        let rx =
+                                            cx.prompt_for_new_path(&dir, Some("agent-response.md"));
+                                        let save_text = save_text.clone();
+                                        let workbench_weak = workbench_weak.clone();
+                                        cx.spawn(async move |cx| {
+                                            let dest = match rx.await {
+                                                Ok(Ok(Some(dest))) => dest,
+                                                _ => return,
+                                            };
+                                            let res = cx
+                                                .background_spawn(async move {
+                                                    std::fs::write(dest, save_text)
+                                                })
+                                                .await;
+                                            let _ = workbench_weak.update(cx, |this, cx| {
+                                                if let Err(e) = res {
+                                                    this.status = e.to_string().into();
+                                                }
                                                 cx.notify();
                                             });
                                         })
-                                        .child(
-                                            Button::new(SharedString::from(format!(
-                                                "ag-menu-reply-{}-{i}",
-                                                a.key
-                                            )))
-                                            .label(tr("Reply"))
-                                            .ghost()
-                                            .xsmall()
-                                            .on_click(move |_, w, cx| {
-                                                let quoted = reply_text
-                                                    .lines()
-                                                    .map(|l| format!("> {l}"))
-                                                    .collect::<Vec<_>>()
-                                                    .join("\n")
-                                                    + "\n\n";
-                                                reply_input.update(cx, |s, cx| {
-                                                    s.set_value(quoted, w, cx);
-                                                });
-                                                menu_open_reply.update(cx, |v, cx| {
-                                                    *v = false;
-                                                    cx.notify();
-                                                });
-                                            }),
-                                        )
-                                        .child(
-                                            Button::new(SharedString::from(format!(
-                                                "ag-menu-save-{}-{i}",
-                                                a.key
-                                            )))
-                                            .label(tr("Save to Markdown"))
-                                            .ghost()
-                                            .xsmall()
-                                            .on_click(move |_, _, cx| {
-                                                menu_open_save.update(cx, |v, cx| {
-                                                    *v = false;
-                                                    cx.notify();
-                                                });
-                                                let dir = root_dir
-                                                    .clone()
-                                                    .unwrap_or_else(std::env::temp_dir);
-                                                let rx = cx.prompt_for_new_path(
-                                                    &dir,
-                                                    Some("agent-response.md"),
-                                                );
-                                                let text = save_text.clone();
-                                                cx.spawn(async move |_| {
-                                                    if let Ok(Ok(Some(path))) = rx.await {
-                                                        let _ = std::fs::write(path, text);
-                                                    }
-                                                })
-                                                .detach();
-                                            }),
-                                        ),
+                                        .detach();
+                                    },
                                 ),
-                        ));
-                    }
+                            )
+                        });
 
                     box_el = box_el.child(
                         h_flex()
@@ -7855,7 +7812,7 @@ impl Workbench {
                                         .detach();
                                     }),
                             )
-                            .child(more_wrap),
+                            .child(more),
                     );
                 }
                 box_el.into_any_element()
