@@ -122,7 +122,12 @@ jobs:
             echo "the two binaries are identical"
             # The Windows-only platform crate doesn't reach this Linux binary.
             if ! git -C pr diff --quiet HEAD^1 HEAD -- src build.rs Cargo.toml Cargo.lock vendor ':(exclude)vendor/gpui-fast-windows'; then
-              echo "::error::the code changed but the binary did not: the pull request was not rebuilt"; exit 1
+              # A change inside #[cfg(test)] code alone also leaves the release binary identical.
+              if python3 -I "$TRUSTED/scripts/pr_test_only.py" --base-dir base --head-dir pr; then
+                echo "every relevant change is test-only, so the identical binary is expected"
+              else
+                echo "::error::the code changed but the binary did not: the pull request was not rebuilt"; exit 1
+              fi
             fi
           fi
       - name: Measure
