@@ -7,7 +7,7 @@ name: Build
 on:
   push:
     branches: [main]
-    paths-ignore: ["**.md", "website/**", "LICENSE", ".github/ISSUE_TEMPLATE/**", ".github/workflows/issue-*.yml", ".github/workflows/pr-*.yml", ".github/scripts/**", ".github/pr-check.json", ".github/CODEOWNERS"]
+    paths-ignore: ["**.md", "website/**", "LICENSE", "install.sh", "install.ps1", ".github/ISSUE_TEMPLATE/**", ".github/workflows/issue-*.yml", ".github/workflows/pr-*.yml", ".github/scripts/**", ".github/pr-check.json", ".github/CODEOWNERS"]
   pull_request:
     paths-ignore: ["**.md", "website/**", "LICENSE", ".github/ISSUE_TEMPLATE/**"]
   workflow_dispatch:
@@ -380,6 +380,10 @@ jobs:
                 --prerelease
             fi
           fi
+      - name: Checksums
+        run: |
+          (cd dist && sha256sum FluxCode-* > SHA256SUMS.txt)
+          cat dist/SHA256SUMS.txt
       - name: Publish
         run: |
           if [ "$PRERELEASE" = "true" ]; then
@@ -394,6 +398,45 @@ jobs:
               --title "FluxCode $BUILD" \
               --notes-file notes.md \
               --latest
+          fi
+      - name: Update Homebrew tap
+        if: env.HOMEBREW_TAP_TOKEN != ''
+        env:
+          HOMEBREW_TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+        run: |
+          mac=$(cd dist && ls *macos-universal.dmg 2>/dev/null || true)
+          if [ -z "$mac" ]; then
+            echo "No macOS DMG in this build; skipping Homebrew tap update."
+            exit 0
+          fi
+          sha=$(sha256sum "dist/$mac" | awk '{ print $1 }')
+          git clone "https://x-access-token:${HOMEBREW_TAP_TOKEN}@github.com/MuaraAI/homebrew-tap.git" tap
+          mkdir -p tap/Casks
+          cat > tap/Casks/fluxcode.rb <<EOF
+          cask "fluxcode" do
+            version "${BUILD#v}"
+            sha256 "${sha}"
+
+            url "https://github.com/MuaraAI/FluxCode/releases/download/${BUILD}/${mac}"
+            name "FluxCode"
+            desc "Lightweight native code editor built with Rust and GPUI"
+            homepage "https://fluxcode.muaraai.com"
+
+            app "FluxCode.app"
+
+            zap trash: [
+              "~/Library/Application Support/FluxCode-GPUI",
+              "~/Library/Preferences/com.muaraai.fluxcode.plist",
+            ]
+          end
+          EOF
+          cd tap
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Casks/fluxcode.rb
+          if ! git diff --cached --quiet; then
+            git commit -m "fluxcode ${BUILD}"
+            git push
           fi
             
 
