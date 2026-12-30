@@ -3384,11 +3384,31 @@ impl Workbench {
         .detach();
     }
 
+    fn save_window_bounds(&mut self, window: &mut Window) {
+        // Maximized bounds are the full display, not the size to reopen with.
+        let (WindowBounds::Windowed(bounds) | WindowBounds::Fullscreen(bounds)) =
+            window.window_bounds()
+        else {
+            return;
+        };
+        let saved = Some((
+            f32::from(bounds.origin.x),
+            f32::from(bounds.origin.y),
+            f32::from(bounds.size.width),
+            f32::from(bounds.size.height),
+        ));
+        if self.settings.window_bounds != saved {
+            self.settings.window_bounds = saved;
+            self.settings.save();
+        }
+    }
+
     pub(crate) fn handle_close_request(
         &mut self,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> bool {
+        self.save_window_bounds(window);
         self.save_session_now();
         self.agent_save();
         if !self.force_quit && self.any_agent_working() && cfg!(windows) {

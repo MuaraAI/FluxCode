@@ -150,6 +150,8 @@ pub struct Settings {
     pub last_build: String,
     #[serde(default)]
     pub rev: u32,
+    #[serde(default)]
+    pub window_bounds: Option<(f32, f32, f32, f32)>,
 }
 
 impl Default for Settings {
@@ -221,6 +223,7 @@ impl Default for Settings {
             agent_gflow_browser: default_flow_browser(),
             last_build: String::new(),
             rev: SETTINGS_REV,
+            window_bounds: None,
         }
     }
 }
@@ -3777,6 +3780,10 @@ mod tests {
             !old.open_vsx,
             "settings saved before the store option keep the VS Code Marketplace"
         );
+        assert_eq!(old.window_bounds, None);
+        let sized: Settings =
+            serde_json::from_str(r#"{"window_bounds":[10,20,1280,760]}"#).unwrap();
+        assert_eq!(sized.window_bounds, Some((10., 20., 1280., 760.)));
     }
 
     #[test]

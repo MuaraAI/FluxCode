@@ -26,6 +26,8 @@
 
 **Marketplace on older curl builds**: the extension Marketplace no longer passes `--compressed` to curl, so it works again on Windows builds whose bundled libcurl has no compression support and used to exit with an error before sending anything. ([#216](https://github.com/MuaraAI/FluxCode/issues/216))
 
+**Window size remembered**: FluxCode reopens at the size you left it, on the display where you left it, instead of the default 1280x760. If that display is gone, the window opens centered on the main display instead. ([#218](https://github.com/MuaraAI/FluxCode/issues/218))
+
 **Title bar in fullscreen**: on macOS, native fullscreen no longer leaves an empty gap on the left of the title bar where the window buttons sit in a normal window. On Linux, the left padding in fullscreen is no longer doubled. ([#205](https://github.com/MuaraAI/FluxCode/pull/205))
 
 **Agent Markdown crash fix**: an agent reply that starts with an unclosed frontmatter fence and ends with a list no longer crashes the app while it renders. ([#213](https://github.com/MuaraAI/FluxCode/issues/213))
@@ -33,6 +35,8 @@
 **Lokalisasi UI bahasa Mandarin**: menambahkan terjemahan antarmuka Mandarin Sederhana (`简体中文`) untuk menu, pengaturan, panel, dan pesan, lengkap dengan deteksi locale otomatis di Windows dan POSIX serta pilihan `简体中文` di Settings > Language. ([#211](https://github.com/MuaraAI/FluxCode/pull/211))
 
 **Marketplace di build curl lama**: tab Marketplace ekstensi tidak lagi mengirim `--compressed` ke curl, jadi sekarang jalan lagi di build Windows yang libcurl bawaannya tidak mendukung kompresi dan dulu langsung keluar dengan error sebelum mengirim apa pun. ([#216](https://github.com/MuaraAI/FluxCode/issues/216))
+
+**Ukuran jendela diingat**: FluxCode dibuka lagi pada ukuran terakhir yang kamu pakai, di display tempat kamu meninggalkannya, bukan default 1280x760. Kalau display itu sudah tidak ada, jendela dibuka di tengah display utama sebagai gantinya. ([#218](https://github.com/MuaraAI/FluxCode/issues/218))
 
 **Title bar saat fullscreen**: di macOS, fullscreen bawaan tidak lagi menyisakan celah kosong di kiri title bar, tempat tombol jendela berada saat jendela biasa. Di Linux, padding kiri saat fullscreen tidak lagi dobel. ([#205](https://github.com/MuaraAI/FluxCode/pull/205))
 
