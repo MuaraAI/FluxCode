@@ -1,5 +1,9 @@
 use super::table;
-use crate::fluxdoc::{flow::Flow, mermaid, view::{flow_stage, nudge_scroll_x}};
+use crate::fluxdoc::{
+    flow::Flow,
+    mermaid,
+    view::{flow_stage, nudge_scroll_x},
+};
 use crate::i18n::tr;
 use crate::theme::{self, c};
 use crate::workbench::Workbench;
@@ -27,7 +31,7 @@ pub(super) fn view(
 ) -> TextView {
     let table_id = id.clone();
     let diagram_id = id.clone();
-    TextView::markdown(id, body).markdown_extensions(
+    TextView::markdown(id, parseable(body)).markdown_extensions(
         MarkdownExtensions::default()
             .frontmatter()
             .plugin(FrontmatterPlugin::new())
@@ -49,6 +53,14 @@ pub(super) fn view(
                 render_diagram(node, &diagram_id, window, cx)
             }),
     )
+}
+
+// markdown 1.0.0 panics on an unclosed frontmatter fence followed by a list at EOF with no trailing newline (#213).
+fn parseable(mut body: String) -> String {
+    if !body.ends_with('\n') {
+        body.push('\n');
+    }
+    body
 }
 
 fn closed_fence(source: &str) -> bool {
@@ -296,7 +308,7 @@ fn render_diagram(
 
 #[cfg(test)]
 mod tests {
-    use super::closed_fence;
+    use super::{closed_fence, parseable};
 
     #[test]
     fn waits_for_the_complete_diagram_fence() {
@@ -304,5 +316,12 @@ mod tests {
         assert!(closed_fence("~~~mermaid\n> A --> B\n> ~~~"));
         assert!(!closed_fence("````mermaid\nflowchart LR\nA --> B\n```"));
         assert!(!closed_fence("```mermaid\nflowchart LR\nA --> B"));
+    }
+
+    #[test]
+    fn parseable_ends_with_a_newline() {
+        assert_eq!(parseable("---\n- a\n- b".to_string()), "---\n- a\n- b\n");
+        assert_eq!(parseable("text\n".to_string()), "text\n");
+        assert_eq!(parseable(String::new()), "\n");
     }
 }
