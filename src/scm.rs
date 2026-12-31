@@ -1360,7 +1360,7 @@ impl Workbench {
                 .is_ok();
         let commit_row = h_flex()
             .w_full()
-            .gap_px()
+            .gap_1()
             .child(
                 Button::new("scm-commit")
                     .icon(Icon::new(IconName::Check))
@@ -2024,7 +2024,6 @@ impl Workbench {
                     let after_lanes = grow.after_lanes.clone();
                     let badges = crate::scm_graph::sort_ref_badges(&cm.refs);
                     let primary_badge = badges.first().cloned();
-                    let extra_badge = badges.get(1).cloned();
                     let has_refs = !badges.is_empty();
                     col = col.child(
                         h_flex()
@@ -2096,28 +2095,8 @@ impl Workbench {
                                     .child(Icon::new(ico).flex_none().size(theme::u(10.)))
                                     .child(div().min_w_0().truncate().child(b.label))
                             }))
-                            .children(extra_badge.map(|b| {
-                                let (ico, tint) = match b.kind {
-                                    crate::scm_graph::RefKind::Head => (Ico::GitBranch, theme::BLUE),
-                                    crate::scm_graph::RefKind::Branch => (Ico::GitBranch, theme::ACCENT),
-                                    crate::scm_graph::RefKind::Remote => (Ico::Cloud, theme::ACCENT),
-                                    crate::scm_graph::RefKind::Tag => (Ico::Tag, theme::WARN),
-                                };
-                                h_flex()
-                                    .flex_none()
-                                    .h(theme::u(17.))
-                                    .px_1()
-                                    .items_center()
-                                    .justify_center()
-                                    .rounded_full()
-                                    .border_1()
-                                    .border_color(c(tint).opacity(0.45))
-                                    .bg(c(tint).opacity(0.18))
-                                    .text_color(c(tint))
-                                    .child(Icon::new(ico).size(theme::u(10.)))
-                            }))
-                            .when(badges.len() > 2, |h| {
-                                h.child(div().flex_none().text_size(theme::u(10.)).text_color(c(theme::FG_DIM)).child(format!("+{}", badges.len() - 2)))
+                            .when(badges.len() > 1, |h| {
+                                h.child(div().flex_none().text_size(theme::u(10.)).text_color(c(theme::FG_DIM)).child(format!("+{}", badges.len() - 1)))
                             })
                             .tooltip({
                                 let refs = if badges.is_empty() {
