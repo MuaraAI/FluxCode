@@ -43,6 +43,8 @@
 **Editor Find focus fix**: typing immediately after pressing `Ctrl+F` no longer drops the first character into the editor before the search box receives focus.
 
 **SVG Preview and Source toggle**: opening an `.svg` file now includes a Preview / Source toggle in the editor header so you can inspect or edit the XML source right next to the vector preview.
+
+**Source Control layout fixes**: the Commit All button and its dropdown now have a clear 4px gap, and extra refs on a commit row collapse into a `+N` counter instead of an empty pill next to the branch badge. ([#233](https://github.com/MuaraAI/FluxCode/pull/233))
 @id
 **Lokalisasi UI bahasa Mandarin**: menambahkan terjemahan antarmuka Mandarin Sederhana (`简体中文`) untuk menu, pengaturan, panel, dan pesan, lengkap dengan deteksi locale otomatis di Windows dan POSIX serta pilihan `简体中文` di Settings > Language. ([#211](https://github.com/MuaraAI/FluxCode/pull/211))
 
@@ -65,6 +67,8 @@
 **Perbaikan fokus Find di editor**: langsung mengetik setelah menekan `Ctrl+F` tidak lagi kehilangan huruf pertama sebelum kotak pencarian menerima fokus.
 
 **Toggle Preview dan Sumber untuk SVG**: membuka file `.svg` kini menyediakan toggle Preview / Sumber di header editor agar kamu bisa melihat atau mengedit kode XML langsung di samping pratinjau vektornya.
+
+**Perbaikan tata letak Source Control**: tombol Commit All dan tombol dropdown-nya sekarang punya jarak 4px yang jelas, dan ref tambahan pada baris commit diringkas jadi penghitung `+N`, bukan kotak kosong di sebelah badge branch. ([#233](https://github.com/MuaraAI/FluxCode/pull/233))
 
 @release 2026-12-14
 @title en: Restricted Mode, hot exit, local history, checked updates, VS Code settings import, Open VSX, Nix, and Liquid glass off by default
